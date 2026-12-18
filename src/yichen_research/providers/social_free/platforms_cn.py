@@ -422,17 +422,28 @@ def bilibili_comments(
     transport: HttpTransport = default_http_transport,
 ) -> Tuple[List[NormalizedItem], Any, Dict[str, Any]]:
     bvid, aid = _bili_extract_bvid_or_aid(url_or_id, transport)
+    aid_source = "target" if aid else None
     if not aid:
-        for source in ("detail", "bili-basic"):
+        failure = None
+        # Identity conflicts and explicit throttles are terminal: another
+        # Bilibili endpoint would repeat the same refusal. Transport and
+        # parse failures may still be answered by the other endpoint, and
+        # finally by the UAPI mirror on a different host.
+        for source in ("detail", "bili-basic", "uapi"):
             try:
                 posts, _, _ = bilibili_post(url_or_id, transport=transport, source=source)
-                aid = posts[0].extra.get("aid") if posts else None
-                if aid:
-                    break
             except OPTIONAL_ERRORS as exc:
-                if source == "bili-basic" or (isinstance(exc, PublicSourceError)
-                                               and exc.code != "public_parse_failed"):
+                if isinstance(exc, PublicSourceError) and exc.code in {
+                        "public_identity_mismatch", "public_read_limited", "public_access_required"}:
                     raise
+                failure = exc
+                if source == "uapi":
+                    raise failure
+                continue
+            aid = posts[0].extra.get("aid") if posts else None
+            if aid:
+                aid_source = source
+                break
     if not re.fullmatch(r"[1-9][0-9]{0,19}", str(aid)):
         raise PublicSourceError("public_parse_failed", "Bilibili did not supply a video ID.")
     mode = 3 if sort == "popular" else 2
@@ -511,7 +522,7 @@ def bilibili_comments(
                 batches = 3
     if include_replies and not any(i.extra.get("root_id") for i in items):
         warnings.append("replies_unavailable")
-    return items, payload, {"backend": "bilibili_non_wbi_reply_main", "aid": aid, "warnings": warnings}
+    return items, payload, {"backend": "bilibili_non_wbi_reply_main", "aid": aid, "aid_source": aid_source, "warnings": warnings}
 
 
 def _first_not_none(*vals: Any) -> Any:
