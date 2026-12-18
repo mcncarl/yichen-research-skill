@@ -36,6 +36,26 @@ from .free_preview import preview_single_url
 from .receipts import ReceiptStore, Unrecorded
 
 
+def _post_media_urls(obj: Dict[str, Any]) -> List[str]:
+    """Collect image URLs a paid post payload carries, across provider spellings."""
+    urls: List[str] = []
+    for key in ("images", "image_urls", "imageList", "media"):
+        rows = obj.get(key)
+        if isinstance(rows, str):
+            rows = [rows]
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if isinstance(row, dict):
+                row = row.get("url") or row.get("urlDefault") or row.get("url_default") or row.get("src") or row.get("href")
+            url = clean_text(row) if isinstance(row, str) else None
+            if url and url.startswith(("http://", "https://")) and url not in urls:
+                urls.append(url)
+            if len(urls) >= 20:
+                return urls
+    return urls
+
+
 def _audio_budget(action, options):
     amount = options.get("transcript_budget_credits")
     if amount is None:
@@ -1161,6 +1181,13 @@ class SocialBatchProvider(ResearchProvider):
         else:
             transcript_text = clean_text(transcript_raw)
 
+        title = clean_text(obj.get("title"))
+        text = clean_text(obj.get("text") or obj.get("caption") or obj.get("description"))
+        extra: Dict[str, Any] = {}
+        media_urls = _post_media_urls(obj)
+        if media_urls:
+            extra["image_urls"] = media_urls
+
         return NormalizedItem(
             source_domain=cls.domain,
             provider_id=cls.provider_id,
@@ -1168,8 +1195,8 @@ class SocialBatchProvider(ResearchProvider):
             item_type="post",
             canonical_url=clean_text(obj.get("url") or obj.get("canonical_url") or fallback_url),
             item_id=str(obj.get("id")) if obj.get("id") is not None else None,
-            title=clean_text(obj.get("title")),
-            text=clean_text(obj.get("text") or obj.get("caption") or obj.get("description")),
+            title=title,
+            text=text,
             transcript=transcript_text,
             author_name=clean_text(author.get("name") or obj.get("author_name")),
             author_handle=clean_text(author.get("handle") or obj.get("author_handle")),
@@ -1178,6 +1205,7 @@ class SocialBatchProvider(ResearchProvider):
             metrics=metrics,
             approx_metrics=approx,
             missing_fields=missing,
+            extra=extra,
         )
 
 
