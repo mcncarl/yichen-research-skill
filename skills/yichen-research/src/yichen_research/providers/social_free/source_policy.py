@@ -33,7 +33,7 @@ SOURCES = {
     "qnmlgb.tech": ("wechat-curated", "chart", "automatic", "review"),
     "getdaytrends.com": ("getdaytrends", "chart", "special_board", "review"),
 }
-OPT_IN = tuple(row[0] for row in SOURCES.values() if row[2] == "opt_in")
+OPT_IN = tuple(row[0] for row in SOURCES.values() if row[2] == "opt_in") + ("grok",)
 _CURRENT = ContextVar("research_source_policy", default=None)
 
 
@@ -41,6 +41,9 @@ def catalog():
     rows = [dict(host=h, source=n, sends=f, activation=a, use=u)
             for h, (n, f, a, u) in SOURCES.items()]
     return dict(auxiliary_http=rows, optional_cli=["yt-dlp"],
+                optional_mcp=[dict(source="grok", tool="search_x_with_grok", activation="opt_in",
+                                   sends="public X keyword, time window and limit to xAI via Grok Consult",
+                                   use="per request, user account quota, noncommercial, URL leads only")],
                 note="Free tier only. Endpoints inside external programs depend on their own configuration. "
                      "Use --tier free --platform-only for platform HTTP without these helpers. "
                      "Commercial permissions for the platform and content must be checked separately.")

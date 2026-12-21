@@ -913,6 +913,8 @@ class SocialFreeProvider(ResearchProvider):
             candidates=self.candidates, disabled=disabled, tinyfish=source_policy.current().explicit == "tinyfish")
         if self.candidates is not None:
             meta.setdefault("warnings", []).append("supplied_links_only")
+            if "grok" in self.allow_sources:
+                meta["warnings"].append("grok_candidate_links_only")
         return items, raw, meta
 
     def _reddit_user(self, query: str, limit: int, options: dict, *, exact: bool) -> Result:

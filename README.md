@@ -64,6 +64,12 @@ yichen-research --tier free --platform-only comments 'https://www.tiktok.com/@cr
 
 If access is limited, use the CSV above for offline analysis. For X, a public post URL is a useful starting point. If keyword search is restricted, `yichen-research --tier free search --query 'x:OpenAI' --plan` prepares an offline search plan. It returns no findings and grants no permission to share the query.
 
+### Optional Grok discovery for X
+
+Off by default. “Search X” uses the usual sources. Only ask a compatible MCP host to use Grok Consult when you explicitly want Grok for this search. The plugin sends the public keyword to xAI using your Grok account quota. Research imports only candidate URLs and checks the original posts. Direct links, profiles, comments and bulk tasks keep their existing routes.
+
+`--allow-source grok --plan` prepares a single tool request offline. The host invokes the plugin, then passes its structured result to the same query with `--allow-source grok --candidates -`. A missing plugin or exhausted quota never triggers a paid request. See the [handoff steps](skills/yichen-research/providers/sources.md#按次使用-grok).
+
 ### Verify the installation
 
 > Use yichen-research. Run the bundled `scripts/run.py` with `--version`, then with `matrix --platform tiktok --format markdown`. Show me the version and available TikTok operations. Stay offline.

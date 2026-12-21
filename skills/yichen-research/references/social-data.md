@@ -110,7 +110,7 @@ For a Kuaishou author, pass a public short-video link to `profiles` with `--no-p
 - 第三方可收到公开链接、标识或查询词。不要提交私密内容、会话或授权参数。公众号文章优先直读，免费层不提供抖音账号资料。
 - 只接受免费时跳过 TinyFish。第三方可能另行扣费，`third_party_billing.status=unknown` 表示费用未知。只有用户同意可能的费用、同意向 TinySearch 发送平台和公开关键词、并已用环境变量 `TINYFISH_API_KEY` 配置自己的密钥时，才用 `--tier free search --query 'linkedin:OpenAI' --search-type posts --free-source tinyfish --accept-tinyfish-charges` 搜索社媒作品。指定 TinySearch 时 16 个平台均可用 `--search-type posts`。仅搜索不读页面。不要向用户索取明文密钥。
 - 用户另行同意向 TinyFetch 分享本次作品链接后，在同一命令加 `--allow-source tinyfish-fetch --read-limit 2`。关键词不匹配的链接不发送。读取失败、页面无关或只有状态信息时保留匹配的搜索线索。摘要为线索，`extracted_text` 是最多 8,000 字符的第三方页面摘录，可能含页面其他内容，须核对原帖。不得作为完整正文或文字稿。禁止自动重试为付费或转发给其他服务。
-- X 关键词搜索受限时，优先用公开帖链接，或用 `--tier free search --query x:OpenAI --plan` 生成离线方案。方案不能当作命中结果，不自动授权外部索引。
+- X 关键词搜索受限时，优先用公开帖链接，或用 `--tier free search --query x:OpenAI --plan` 生成离线方案。方案不能当作命中结果，不自动授权外部索引。Grok 默认关闭，用户本次明确选用时才走[限定的 X 关键词入口](../providers/sources.md#按次使用-grok)。
 - 未读到原文时只报告实际取得的链接、标题或摘要。查指定视频时只核对原作品。X 同名账号的媒体帖只代表该账号。LinkedIn 同名主页还要用本人网站或单位资料核实身份。
 - 先运行 `yichen-research sources` 查看免费层会联系的辅助服务、发送字段和用途限制。默认仍可能向辅助服务发送公开标识、关键词或链接。只允许平台直连时使用 `--tier free --platform-only`，这也会停用外部命令。通用索引、X 的 Nitter 搜索、Threads 的 Carryfeed 作者查询分别需要 `--allow-source anysearch`、`--allow-source nitter` 和 `--allow-source carryfeed`，逐项取得同意再启用。
 - 做客户交付时加 `--commercial`。免费查询会限制为平台直连并跳过 Reddit，合并、聚合和评论分析会拒绝带限制的证据。不能靠这个开关取得授权，仍须核实平台、内容及客户用途。`--explain` 的 `source_contribution` 统计交付行数、独立条目和受限行，`source_chain` 只记录尝试过的辅助服务。

@@ -63,6 +63,12 @@ yichen-research --tier free --platform-only comments 'https://www.tiktok.com/@cr
 
 平台限制访问时，可用上面的 CSV 在本地分析。查 X 时可先提供公开帖链接。关键词搜索受限时，用 `yichen-research --tier free search --query 'x:OpenAI' --plan` 查看离线检索方案。它没有查到任何帖子，也不会授权分享关键词。
 
+### 用 Grok 搜 X（可选，默认关闭）
+
+「搜 X 上的讨论」沿用原有来源。「这次用 Grok 搜 X 上的讨论」才会由支持 MCP 的宿主使用已安装的 Grok Consult 插件。插件将公开检索词交给 xAI，使用你自己的 Grok 额度。Research 只接收候选链接，再回读原帖。单帖、账号、评论、批量任务继续走原流程。插件缺失、额度不足和搜索失败均不自动改用付费服务。
+
+命令行的 `--allow-source grok --plan` 只生成本次工具请求。见[宿主调用和候选导入](skills/yichen-research/providers/sources.md#按次使用-grok)。
+
 ### 验证安装
 
 > 使用 yichen-research，用包内的 `scripts/run.py` 分别运行 `--version` 和 `matrix --platform tiktok --format markdown`，告诉我版本和 TikTok 支持的操作。全程离线。

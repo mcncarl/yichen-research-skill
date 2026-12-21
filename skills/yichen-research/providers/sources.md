@@ -10,3 +10,16 @@
 | 已往决定、旧报告和原始材料 | 用户指定的历史文件，或已获准使用的 Mote、Archive | 可选输入。没有这些工具时不影响其他任务，不自动检索私人记录或写回。 |
 
 平台细则以[来源和配置指南](../references/access-guide.md)为准。取得样本后保留原始链接、时点、覆盖和限制。未经允许，不得将敏感信息拼入检索词、外部索引或报价请求。
+
+## 按次使用 Grok
+
+默认关闭。用户明确要求「这次用 Grok 搜 X」且允许把公开检索词发给 xAI、使用本人 Grok 额度时才走以下步骤。仅限免费、离线、平台直连、禁止外部检索、商用等限制与这条路线冲突时，跳过它。普通 X 查询不给 Grok 发请求。搜索不自动授权登录态回退、批量采集、付费补查或归档。
+
+1. 宿主确认 [Grok Consult](https://github.com/mcncarl/yichen-skills/tree/main/plugins/yichen-grok-consult) 已提供支持 `user_requested_grok` 和 `research_only` 的 `search_x_with_grok`。缺少工具或版本不兼容时说明缺口，不主动安装。单一公开关键词替换下方示例，两次命令保持查询一致。
+2. 第一个命令只生成离线计划。由宿主按 `mcp_request` 调用指定工具一次。默认覆盖近 24 小时。按用户要求可设置 `hours`（1 至 168）或 `date`（YYYY-MM-DD）和 `timezone`。不传私人上下文。Research CLI 自身不启动 Grok。此处 `free` 仅表示不消耗 SocialBatchAPI 积分。
+3. 插件失败、额度耗尽、缺少原生搜索凭证或返回空列表时如实报告，不调用其他服务补搜。成功时将 `structuredContent` 原样传给第二个命令的标准输入。原帖读取受 `--read-limit` 控制。仅接收候选链接，正文、作者、时间和互动量按回读证据分别核实。未核验的候选不计入样本，数量不代表全站规模。
+
+```sh
+yichen-research --tier free search --query 'x:OpenAI' --allow-source grok --plan
+yichen-research --tier free search --query 'x:OpenAI' --allow-source grok --candidates - --read-limit 2
+```

@@ -14,6 +14,7 @@ from yichen_research.core.registry import default_registry
 from yichen_research.providers.social_free import discovery as d
 from yichen_research.providers.social_free.adapter import SocialFreeProvider
 from yichen_research.providers.social_free.free_state import FreeState
+from yichen_research.providers.social_free.http_utils import HttpResponse
 
 
 def cli(argv, data=None):
@@ -24,6 +25,62 @@ def cli(argv, data=None):
 
 
 class PublicHandoffTests(unittest.TestCase):
+    def test_grok_is_a_per_request_offline_x_plan_only(self):
+        args = ["--tier", "free", "search", "--query", "x:OpenAI"]
+        opt_in = ["--allow-source", "grok"]
+        with patch("yichen_research.cli.default_registry", side_effect=AssertionError):
+            for _ in range(2):
+                self.assertNotIn("mcp_request", cli(args + ["--plan"])[1])
+                rc, plan = cli(args + opt_in + ["--limit", "3", "--plan"])
+                self.assertEqual(rc, 0)
+                self.assertEqual(plan["network_requests"], 0)
+                self.assertEqual(plan["mcp_request"], {
+                    "name": "search_x_with_grok",
+                    "arguments": dict(query="OpenAI", user_requested_grok=True, research_only=True, max_results=3)})
+            for flags in ([], ["--plan", "--commercial"], ["--plan", "--platform-only"],
+                          ["--plan", "--no-index"], ["--plan", "--allow-source", "nitter"],
+                          ["--plan", "--search-type", "user"], ["--plan", "--query", "x:another"]):
+                self.assertEqual(cli(args + opt_in + flags)[0], 2, flags)
+            for args in (["--tier", "free", "search", "--query", "reddit:OpenAI", "--plan"],
+                         ["--tier", "free", "doctor"], ["--tier", "sba", "search", "--query", "x:OpenAI"]):
+                self.assertEqual(cli(args + opt_in)[0], 2)
+
+    def test_grok_rejects_wrong_source_query_or_model_claims_before_reads(self):
+        args = ["--tier", "free", "search", "--query", "x:OpenAI", "--candidates", "-"]
+        url = "https://x.com/writer/status/1780123456789012345"
+        data = dict(platform="x", mode="content", query="OpenAI", source="grok", results=[dict(url=url)])
+        with patch("yichen_research.cli.default_registry", side_effect=AssertionError):
+            self.assertEqual(cli(args, data)[0], 2)
+            for delta in (dict(source="other"), dict(query="other"), dict(platform="reddit"),
+                          dict(results=[dict(url=url, title="model-generated")]), dict(results=[dict(url=url+"?x=1")]),
+                          dict(results=[dict(url=url.replace("x.com", "example.org"))]), dict(results=data["results"]*21)):
+                self.assertEqual(cli(args + ["--allow-source", "grok"], dict(data, **delta))[0], 2, delta)
+
+    def test_grok_deduplicates_and_requires_original_evidence(self):
+        args = ["--tier", "free", "search", "--query", "x:OpenAI", "--allow-source", "grok", "--candidates", "-"]
+        post_id = "1780123456789012345"
+        url = "https://x.com/writer/status/" + post_id
+        data = dict(platform="x", mode="content", query="OpenAI", source="grok",
+                    results=[dict(url=url), dict(url=url.replace("/writer/", "/other/"))])
+        body = dict(code=200, tweet=dict(id=post_id, url=url, text="OpenAI from the original post",
+                    author=dict(id="37", name="Reporter", screen_name="writer", protected=False)))
+        for budget in (0, 2):
+            wire = Mock(return_value=HttpResponse(status=200, url="", headers={}, body=json.dumps(body).encode()))
+            registry = Mock()
+            registry.get.return_value = SocialFreeProvider(wire)
+            with patch("yichen_research.cli.default_registry", return_value=registry):
+                rc, result = cli(args + ["--read-limit", str(budget)], data)
+            if not budget:
+                wire.assert_not_called()
+                self.assertFalse(result.get("items"))
+                continue
+            self.assertEqual(rc, 0, result)
+            self.assertEqual(wire.call_count, 1)
+            self.assertEqual(len(result["items"]), 1)
+            self.assertTrue(result["items"][0]["extra"]["non_commercial_only"])
+            self.assertIn("grok_candidate_links_only", result["warnings"])
+            self.assertIn("OpenAI from the original post", json.dumps(result["items"]))
+
     def test_plan_does_not_initialize_providers_or_load_env(self):
         with patch("yichen_research.cli.default_registry", side_effect=AssertionError), \
                 patch("yichen_research.cli._autoload_dotenv", side_effect=AssertionError):

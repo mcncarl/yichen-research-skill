@@ -26,6 +26,8 @@ description: Compare competitors, investigate products or sectors over time, stu
 
 ## 数据来源
 
+X 默认不调用 Grok。「搜 X」、普通搜索失败、已经安装插件都不代表同意。仅用户本次明确要求用 Grok 搜 X 时，按[按次使用 Grok](providers/sources.md#按次使用-grok)执行。已知链接直接回读，账号、评论和批量数据沿用原有来源及费用规则。
+
 按[来源说明](providers/sources.md)选用本次获准的材料。限定离线时只处理已提供的资料。公开网页由宿主搜索并核对原文。平台读取、报价或订单恢复前先读[社媒数据操作手册](references/social-data.md)。Mote 和 Archive 可按授权提供历史材料，不自动读写。
 
 ## 分析工具

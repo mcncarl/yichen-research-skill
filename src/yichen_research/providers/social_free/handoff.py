@@ -55,6 +55,22 @@ def plan(args: Any) -> Dict[str, Any]:
           or mode == "topic" and platform != "xiaohongshu" or mode in {"company", "posts"} and platform != "linkedin"
           or "://" in query or "site:" in query.lower()):
         raise ValueError("Unsupported public search mode or keyword. Use a plain term.")
+    if "grok" in getattr(args, "allow_source", ()):
+        if platform != "x" or mode != "content" or args.limit < 1:
+            raise ValueError("Grok accepts one public x: keyword query with a positive limit.")
+        # Only the host can call its MCP tools. This plan is offline and grants no authority.
+        return {
+            "status": "plan", "network_requests": 0, "sources": ["grok"], "fields": ["url"],
+            "input": {"source": "grok", "platform": "x", "mode": "content", "query": query, "results": []},
+            "mcp_request": {
+                "name": "search_x_with_grok",
+                "arguments": {"query": query, "user_requested_grok": True, "research_only": True,
+                              "max_results": min(20, args.limit)},
+            },
+            "rules": ["Only call after the user explicitly requests Grok for this X search. Uses their quota.",
+                      "Default window is 24 hours. Set hours (1–168) or date and timezone to match the request.",
+                      "Import only structuredContent with --allow-source grok --candidates -. Verify originals."],
+        }
     effective = "jobs" if platform == "linkedin" and mode == "content" else mode
     scoped = build_site_discovery_query(platform, query, search_type=effective)
     return {"status": "plan", "network_requests": 0, "site_query": scoped,
@@ -123,8 +139,24 @@ def load_candidates(name: str, expected: Dict[str, Any]) -> List[Dict[str, Any]]
             or not isinstance(data.get("results"), list) or len(data["results"]) > 50):
         raise ValueError("Use the plan's exact input object with at most 50 public results.")
     scope_flags = restrictions(data, free=True)
+    grok = expected.get("source") == "grok"
+    if grok:
+        if data["source"] != "grok" or len(data["results"]) > 20:
+            raise ValueError("Expected at most 20 Grok X candidates from the current query.")
+        scope_flags["non_commercial_only"] = True
+    seen_ids = set()
     rows = []
     for row in data["results"]:
+        if grok:
+            # Never let model-generated snippets bypass the existing original-link reader.
+            if not isinstance(row, dict) or set(row) != {"url"} or not isinstance(row["url"], str):
+                raise ValueError("Grok candidates must contain only a public X status URL.")
+            match = re.fullmatch(r"https://x\.com/[A-Za-z0-9_]{1,15}/status/([0-9]{10,25})", row["url"])
+            if not match:
+                raise ValueError("Expected a canonical X status URL from Grok.")
+            if match[1] in seen_ids:
+                continue
+            seen_ids.add(match[1])
         if not isinstance(row, dict) or not isinstance(row.get("url"), str):
             continue
         url = _clean_url(row["url"], data["platform"], data["mode"])
