@@ -33,7 +33,7 @@ def ledger():
     }
 
 
-class MethodReviewTests(unittest.TestCase):
+class EvidenceReviewTests(unittest.TestCase):
     def test_review_never_issues_truth_or_spending_approval(self):
         result = review(ledger())
         self.assertEqual(result["status"], "needs_judgment")
@@ -137,7 +137,33 @@ class MethodReviewTests(unittest.TestCase):
             else:
                 self.assertTrue(result["restrictions"]["non_commercial_only"])
 
-    def test_packed_methods_reachable_and_example_runs_from_fresh_home(self):
+    def test_empty_methods_do_not_require_files_in_git_or_in_the_distribution(self):
+        # Git drops empty directories. Building must not depend on a marker file.
+        package = runpy.run_path(str(ROOT / "scripts/package_skill.py"))
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "checkout"
+            checkout.mkdir()
+            for item in SKILL.rglob("*"):
+                if item.is_file() and "__pycache__" not in item.parts:
+                    rel = item.relative_to(SKILL)
+                    self.assertNotEqual(rel.parts[0], "methods")
+                    dest = checkout / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(item.read_bytes())
+            target = Path(directory) / "bundle"
+            with patch.dict(package["build"].__globals__, {"SKILL": checkout}):
+                self.assertEqual(package["skill_drift"](), [])
+                self.assertFalse((checkout / "methods").exists())
+                package["build"](target)
+                self.assertEqual(list((target / "methods").iterdir()), [])
+                self.assertEqual(package["skill_drift"](write=True), [])
+                self.assertEqual(list((checkout / "methods").iterdir()), [])
+                stray = checkout / "methods/old-task.md"
+                stray.write_text("unregistered", encoding="utf-8")
+                self.assertTrue(package["skill_drift"]())
+                self.assertEqual(stray.read_text(encoding="utf-8"), "unregistered")
+
+    def test_packed_tasks_reachable_and_example_runs_from_fresh_home(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "yichen-research"
             runpy.run_path(str(ROOT / "scripts/package_skill.py"))["build"](target)
@@ -152,7 +178,14 @@ class MethodReviewTests(unittest.TestCase):
                 for link in re.findall(r"\]\(([^)]+\.md)(?:#[^)]+)?\)", body):
                     if "://" not in link:
                         todo.append(doc.parent / link)
-            self.assertEqual(len([p for p in seen if p.parent.name == "methods"]), 6)
+            packed = {p.relative_to(target.resolve()).as_posix() for p in seen}
+            tasks = {"competitor-analysis", "product-research", "industry-research",
+                     "user-research", "content-analysis", "brand-monitoring"}
+            self.assertEqual({f"tasks/{task}.md" for task in tasks},
+                             {path for path in packed if path.startswith("tasks/")})
+            self.assertTrue({"providers/sources.md", "analysis/tools.md",
+                             "references/social-data.md", "references/evidence.md"} <= packed)
+            self.assertFalse(any(path.startswith("methods/") for path in packed))
             self.assertEqual(len([p for p in seen if p.parent.name == "templates"]), 3)
             doc = (target / "references/evidence.md").read_text(encoding="utf-8")
             payload = doc.split("```json\n")[1].split("```")[0]

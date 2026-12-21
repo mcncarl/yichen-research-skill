@@ -24,9 +24,10 @@ def bundle_files() -> Dict[Path, Path]:
     for rel in ("SKILL.md", "scripts/run.py", "references/agent-data-spec.md",
                 "references/provider-contract.md", "references/access-guide.md",
                 "references/social-data.md", "references/evidence.md",
-                "methods/competitor-analysis.md", "methods/product-research.md",
-                "methods/industry-research.md", "methods/user-research.md",
-                "methods/content-analysis.md", "methods/brand-monitoring.md",
+                "providers/sources.md", "analysis/tools.md",
+                "tasks/competitor-analysis.md", "tasks/product-research.md",
+                "tasks/industry-research.md", "tasks/user-research.md",
+                "tasks/content-analysis.md", "tasks/brand-monitoring.md",
                 "templates/competitor-report.md", "templates/product-report.md",
                 "templates/industry-report.md"):
         files[Path(rel)] = SKILL / rel
@@ -45,6 +46,8 @@ def bundle_files() -> Dict[Path, Path]:
 def build(target: Path) -> str:
     files = bundle_files()
     target.mkdir(parents=True, exist_ok=False)
+    # Git does not preserve empty directories. No method files are shipped yet.
+    (target / "methods").mkdir()
     digest = hashlib.sha256()
     for rel, source in sorted(files.items()):
         dest = target / rel
@@ -62,6 +65,9 @@ def skill_drift(write: bool = False) -> List[str]:
     """
     wanted = bundle_files()
     drift = []
+    reserved = SKILL / "methods"
+    if write and not reserved.exists() and not reserved.is_symlink():
+        reserved.mkdir()
     for rel, source in sorted(wanted.items()):
         dest = SKILL / rel
         if dest.is_symlink() or dest.resolve() != dest:

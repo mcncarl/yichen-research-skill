@@ -4,13 +4,13 @@
 
 **Compare alternatives, investigate products and markets, or study users, content and brand mentions.** Start with the decision and the available evidence. Use supplied material offline, the host agent's web search for public sources, or the bundled CLI for social data across 16 platforms.
 
-| Question | Method |
+| Question | Research task |
 | --- | --- |
-| Which alternative meets my constraints? | [Competitor analysis](skills/yichen-research/methods/competitor-analysis.md) |
-| What changed and who benefits? | [Product research](skills/yichen-research/methods/product-research.md) · [Industry research](skills/yichen-research/methods/industry-research.md) |
-| What problems, content patterns or reputation risks recur? | [User needs](skills/yichen-research/methods/user-research.md) · [Content](skills/yichen-research/methods/content-analysis.md) · [Brand monitoring](skills/yichen-research/methods/brand-monitoring.md) |
+| Which alternative meets my constraints? | [Competitor analysis](skills/yichen-research/tasks/competitor-analysis.md) |
+| What changed and who benefits? | [Product research](skills/yichen-research/tasks/product-research.md) · [Industry research](skills/yichen-research/tasks/industry-research.md) |
+| What problems, content patterns or reputation risks recur? | [User needs](skills/yichen-research/tasks/user-research.md) · [Content](skills/yichen-research/tasks/content-analysis.md) · [Brand monitoring](skills/yichen-research/tasks/brand-monitoring.md) |
 
-The method guides are in Chinese. Deliver the answer in the user's language. The optional [offline evidence check](skills/yichen-research/references/evidence.md) flags gaps, conflicting records, dates and numerical discrepancies for human review. See the [social data guide](skills/yichen-research/references/social-data.md) for source access, pricing and order recovery.
+The task briefs are in Chinese. No research methods are bundled yet. Choose [sources](skills/yichen-research/providers/sources.md) and [analysis tools](skills/yichen-research/analysis/tools.md) independently. Deliver the answer in the user's language. The optional [offline evidence check](skills/yichen-research/references/evidence.md) flags gaps, conflicting records, dates and numerical discrepancies for human review. See the [social data guide](skills/yichen-research/references/social-data.md) for source access, pricing and order recovery.
 
 [Security and audit status](SECURITY.md) · [Release notes](CHANGELOG.md)
 

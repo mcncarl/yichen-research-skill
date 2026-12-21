@@ -1,16 +1,17 @@
-# Yichen Research 研究方法与数据层
+# Yichen Research · 一个入口，四个维度
 
-同一个 Skill 有三个相互独立的部分。
+[SKILL.md](../skills/yichen-research/SKILL.md) 根据用户要求决定需要哪些部分。四个维度可以独立使用。指定读取一批评论可以直接取数，已有本地数据可以直接分析。
 
-| 层 | 入口 | 责任 |
+| 维度 | 负责什么 | 在 Skill 中的位置 |
 | --- | --- | --- |
-| 研究方法 | [SKILL.md](../skills/yichen-research/SKILL.md) 与 methods | 确定研究问题、采样、对照、反例和报告。直接取数可以跳过。 |
-| 离线分析 | `review-evidence`、`aggregate`、`analyze-comments` | 分别检查主张表、汇总已保存的结果、处理评论明细。不会自行搜索、询价或提交订单。 |
-| 数据来源 | 宿主搜索、本地输入、[社媒手册](../skills/yichen-research/references/social-data.md) | 宿主读取公开网页。内置 REST 和平台渠道延续原取数边界。历史材料可选，复用不转移权限。 |
+| 研究任务 | 约定要回答的问题、范围与交付。现有六种任务可以组合。 | `tasks/`，例如[竞品分析](../skills/yichen-research/tasks/competitor-analysis.md) |
+| 研究方法 | 预留给未来可复用的研究做法。当前为空，不提供默认方法，也不自动加载。 | `methods/` |
+| 数据来源 | 公开网页、获准的本地或历史资料、社媒平台与可选的 SocialBatchAPI。 | [providers/sources.md](../skills/yichen-research/providers/sources.md) |
+| 分析工具 | 根据输入按需汇总、清点评论或复核证据表。 | [analysis/tools.md](../skills/yichen-research/analysis/tools.md) |
 
-方法是按需读取的说明。Agent 针对具体对象、地区和时间设计检索。命令行的 `plan` 继续只负责社媒任务报价，不能用它生成研究检索词。离线检查只处理用户或 Agent 传入的结构化证据，不会根据 source 字段打开任何文件或网址。每条主张的原文与口径仍要由 Agent 复核。
+任务仅描述问题和交付。报告样式放在 `templates/`，证据规范和社媒命令手册放在 `references/`。两者均不决定研究方法。Git 不保存空目录，构建包及运行 `--sync-skill` 时创建空的 `methods/`。直接从 Git 安装时缺少此目录也能使用全部现有能力。
 
-新增方法时同步入口、`scripts/package_skill.py` 资源清单、离线回归样本和中英文索引。当前工作树沿用 0.17.0 的采集运行时基线，发布版本另定。
+以上目录供 Agent 按需阅读。运行时代码继续由仓库的 `src/yichen_research/` 维护，取数适配器在 `providers/`，分析实现沿用 `core/state.py`、`comment_evidence.py` 和 `evidence.py`。命令行 `plan` 用于社媒任务询价。离线分析不需要联网或访问订单。
 
 ## 社媒层架构约定
 
