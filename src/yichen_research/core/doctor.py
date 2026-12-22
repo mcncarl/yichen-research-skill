@@ -184,6 +184,10 @@ def run_doctor(
                           "channels": configured, "checks": checks},
         "paid_api": paid,
     }
+    hints = []
+    if not report["free_tier"]["yt_dlp"]:
+        hints.append("yt-dlp not found: install with `python -m pip install yt-dlp` or set YICHEN_RESEARCH_YTDLP=/abs/path to improve YouTube/TikTok search, comments and transcripts.")
+    report["hints"] = hints
     if not live:
         return report
     if tier == "local":
