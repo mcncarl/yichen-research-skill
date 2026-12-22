@@ -50,7 +50,7 @@ def record(attempts: Optional[List[dict]], route: str, outcome: str, count: int 
 def classify(exc: Exception) -> PublicSourceError:
     if isinstance(exc, PublicSourceError):
         return exc
-    if any(isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
+    if any((isinstance(error, TimeoutError) or getattr(error, "is_timeout", False)) or isinstance(getattr(error, "reason", None), TimeoutError)
            for error in (exc, exc.__cause__)):
         return PublicSourceError("public_timeout", "Public request timed out.")
     if isinstance(exc, (ValueError, KeyError, TypeError, AttributeError, IndexError)):

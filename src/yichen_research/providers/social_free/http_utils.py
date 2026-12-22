@@ -422,18 +422,27 @@ def _decompress_body(raw: bytes, headers: Dict[str, str], max_bytes: int = MAX_H
             break
     if not raw or not enc:
         return raw
-    if "gzip" in enc:
-        return _decompress_bounded_gzip(raw, max_bytes)
-    if "deflate" in enc:
-        try:
-            return _decompress_bounded_zlib(raw, zlib.MAX_WBITS, max_bytes)
-        except zlib.error:
-            return _decompress_bounded_zlib(raw, -zlib.MAX_WBITS, max_bytes)
+    try:
+        if "gzip" in enc:
+            return _decompress_bounded_gzip(raw, max_bytes)
+        if "deflate" in enc:
+            try:
+                return _decompress_bounded_zlib(raw, zlib.MAX_WBITS, max_bytes)
+            except zlib.error:
+                return _decompress_bounded_zlib(raw, -zlib.MAX_WBITS, max_bytes)
+    except PublicTransportError:
+        raise
+    except Exception as exc:
+        raise PublicTransportError(f"Corrupt compressed response ({type(exc).__name__}).") from None
     return raw
 
 
 class PublicTransportError(RuntimeError):
     """No conclusive public response. Never use this failure to authorise a purchase."""
+
+    def __init__(self, message, *, is_timeout=False):
+        super().__init__(message)
+        self.is_timeout = is_timeout
 
 
 def default_http_transport(
@@ -482,8 +491,10 @@ def default_http_transport(
         except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as exc:
             _note_network_failure(safe_url)
             hint = proxy_hint()
+            _is_to = isinstance(exc, (socket.timeout, TimeoutError)) or isinstance(
+                getattr(exc, "reason", None), (socket.timeout, TimeoutError))
             raise PublicTransportError(f"Network error contacting {safe_url_for_log(safe_url)} ({type(exc).__name__})"
-                                       + (f". {hint}" if hint else "")) from None
+                                       + (f". {hint}" if hint else ""), is_timeout=_is_to) from None
 
         if follow_redirects and status in {301, 302, 303, 307, 308} and resp_headers.get("location"):
             next_url = urllib.parse.urljoin(safe_url, resp_headers["location"])
