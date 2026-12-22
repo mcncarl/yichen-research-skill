@@ -482,6 +482,8 @@ def _run(argv: Optional[List[str]] = None) -> int:
                 raise ValueError("Planner options require quote --intent or plan.")
             if args.limit is None:
                 args.limit = 20
+        if args.command == "quote" and any(not str(t).strip() for t in args.target):
+            raise ValueError("Quote --target must not be empty.")
         if args.command == "profiles":
             if args.with_posts and (args.history_only or args.products):
                 raise ValueError("Select a single profile scope.")
@@ -599,6 +601,13 @@ def _run(argv: Optional[List[str]] = None) -> int:
                             or getattr(args, "sort", "relevance") != "relevance"
                             or getattr(args, "feed_kind", "all") != "all" or args.state_file):
             raise ValueError("History requires default filters and cannot advance an incremental cursor.")
+        if not 0 <= getattr(args, "read_limit", 0) <= 10:
+            raise ValueError("read-limit must be between 0 and 10.")
+        _lim = getattr(args, "limit", None)
+        if (_lim is not None and _lim < 1) or getattr(args, "offset", 0) < 0:
+            raise ValueError("Limit must be positive and offset non-negative.")
+        if getattr(args, "max_credits", None) is not None and args.max_credits < 0:
+            raise ValueError("Credit ceiling must be non-negative.")
         if offline_plan or supplied is not None:
             if ((offline_plan and supplied is not None) or cache_hours or args.state_file
                     or getattr(args, "sort", "relevance") != "relevance"):
@@ -681,6 +690,8 @@ def _run(argv: Optional[List[str]] = None) -> int:
             return 0
 
         if args.command == "aggregate":
+            if args.token_budget < 0 or args.top_n < 0:
+                raise ValueError("token-budget and top-n must be non-negative.")
             raw = json.loads(Path(args.input_json).read_text(encoding="utf-8"))
             if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
                 raise ValueError("Input JSON must be an object containing an 'items' list.")

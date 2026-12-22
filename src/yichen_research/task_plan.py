@@ -299,8 +299,20 @@ def _execute(client, args):
     _planner_goals(body)
     _list_request(body)
     budget = body.get("budget_credits")
-    if budget is not None and budget < 1:
+    if budget is not None and not 1 <= budget <= 10**10:
         raise ValueError("--budget-credits must be positive.")
+    # Reject locally instead of sharing nonsense with the planner, which
+    # answered rc=0 "unsupported" for these (ranges are the planner's own).
+    for field, low, high in (("comment_limit", 1, 1000), ("top_k", 1, 100),
+                             ("min_followers", 0, 10**10), ("max_followers", 0, 10**10)):
+        value = body.get(field)
+        if value is not None and not low <= value <= high:
+            raise ValueError(f"--{field.replace('_', '-')} must be between {low} and {high}.")
+    if (body.get("min_followers") is not None and body.get("max_followers") is not None
+            and body["min_followers"] > body["max_followers"]):
+        raise ValueError("--min-followers must not exceed --max-followers.")
+    if any(not str(t).strip() for t in body.get("targets") or []):
+        raise ValueError("--target must not be empty.")
     if not (body.get("targets") or body.get("query")):
         raise ValueError("Supply --target or --query.")
     if args.command in ("plan", "quote"):
