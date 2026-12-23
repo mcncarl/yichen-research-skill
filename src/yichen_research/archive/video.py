@@ -10,10 +10,12 @@ import json
 import os
 import signal
 import subprocess
+import threading
 import time
 import urllib.parse
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from ..providers.social_free.http_utils import (_check_resolved_host, _proxies_for, _ytdlp_reason, PublicTransportError,
                                                 resolve_binary, sensitive_argument, tool_environment,
@@ -60,9 +62,35 @@ def _stop(process: Any) -> None:
     process.communicate()
 
 
+@contextmanager
+def stop_signals() -> Iterator[None]:
+    """Raise when this process is told to end, so the tool it started ends with it. Ctrl-C already raises."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def leave(number: int, _frame: Any) -> None:
+        raise SystemExit(128 + number)
+
+    names = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
+    # nohup and similar wrappers ignore a signal on purpose. That choice stays.
+    before = {number: signal.signal(number, leave) for number in names if signal.getsignal(number) is not signal.SIG_IGN}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler if handler is not None else signal.SIG_DFL)
+
+
 def run_tool(argv: List[str], timeout: float, text: Optional[str] = None, watch: Optional[Path] = None,
              env: Optional[Dict[str, str]] = None) -> Tuple[int, str, str]:
     """Run a local tool with a wall-clock limit and a size cap on whatever it writes. Tests replace this function."""
+    with stop_signals():
+        return _run(argv, timeout, text, watch, env)
+
+
+def _run(argv: List[str], timeout: float, text: Optional[str], watch: Optional[Path],
+         env: Optional[Dict[str, str]]) -> Tuple[int, str, str]:
     try:
         process = subprocess.Popen(argv, env=env or tool_environment(), text=True, start_new_session=True,
                                    stdin=subprocess.PIPE if text is not None else subprocess.DEVNULL,
@@ -83,6 +111,9 @@ def run_tool(argv: List[str], timeout: float, text: Optional[str] = None, watch:
             if watch is not None and _largest(watch) > MAX_VIDEO_BYTES:
                 _stop(process)
                 raise SaveError("video_too_large", "The video exceeds 4 GiB.") from None
+        except BaseException:  # interrupted. The tool has its own process group and would keep running
+            _stop(process)
+            raise
 
 
 def _base(platform: str) -> List[str]:
@@ -101,6 +132,8 @@ def _call(argv: List[str], timeout: float, **options: Any) -> str:
     if code and "no such option: --js-runtimes" in err:  # an older yt-dlp
         at = argv.index("--js-runtimes")
         code, out, err = run_tool(argv[:at] + argv[at + 2:], timeout, **options)
+    if code and "no such option" in err:
+        raise SaveError("yt_dlp_outdated", "This yt-dlp is too old for a safe download. Update it, then run doctor.")
     if code:
         reason = _ytdlp_reason(err)
         if reason == "bot_check":
@@ -140,8 +173,9 @@ def _bind(info: Any, platform: str) -> Dict[str, Any]:
             if key == "url" or item.get(key) is not None:
                 _check(item.get(key), platform, seen)
         for fragment in item.get("fragments") or []:
-            if isinstance(fragment, dict) and fragment.get("url") is not None:
-                _check(fragment["url"], platform, seen)
+            address = (fragment.get("url") or fragment.get("path")) if isinstance(fragment, dict) else None
+            if address is not None:  # a path is joined to the base the same way yt-dlp does it
+                _check(urllib.parse.urljoin(item.get("fragment_base_url") or item.get("url") or "", str(address)), platform, seen)
     sizes = [item.get("filesize") or item.get("filesize_approx") for item in chosen if isinstance(item, dict)]
     if all(isinstance(size, (int, float)) for size in sizes) and sum(sizes) > MAX_VIDEO_BYTES:
         raise SaveError("video_too_large", "The video exceeds 4 GiB.")
@@ -159,6 +193,8 @@ def save_page_media(url: str, platform: str, folder: Path, kind: str = "video") 
         validate_public_url(url, enforce_allowlist=True)
     except ValueError as exc:
         raise SaveError("unsupported_url", "Use a public link on the platform itself.") from exc
+    if os.path.expandvars(os.path.expanduser(str(folder))) != str(folder):  # yt-dlp would write somewhere else
+        raise SaveError("output_unavailable", "Choose an output directory without $NAME, %NAME% or ~ in its path.")
     base = _base(platform)
     try:
         info = json.loads(_call([*base, "--format", FORMATS[kind], "--skip-download", "--dump-single-json", "--", url],

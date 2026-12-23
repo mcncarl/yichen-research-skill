@@ -21,7 +21,7 @@ MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_IMAGES = 200
 MAX_VIDEO_BYTES = 4 * 1024 ** 3
 WORKERS = 4
-RETRY_PAUSE = 1.0
+PAGE_PAUSES, IMAGE_PAUSES = (1.0,), (1.0, 3.0)  # seconds before each repeat
 TRANSIENT = frozenset({"network_error", "timeout", "incomplete_download"})
 
 # Suffixes seen serving each platform's public media. Anything else stays a link in the saved text.
@@ -51,10 +51,10 @@ IMAGE_TYPES = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/pjpeg": ".jpg",
 IMAGE_MAGIC = ((b"\xff\xd8\xff", ".jpg"), (b"\x89PNG\r\n\x1a\n", ".png"), (b"GIF87a", ".gif"),
                (b"GIF89a", ".gif"), (b"BM", ".bmp"))
 VIDEO_TYPES = {"video/mp4", "application/octet-stream", "binary/octet-stream"}
-# Query names that could carry a credential or signature. They are used in memory and never written down.
-_SENSITIVE_NAME = re.compile(
-    r"(?i)^(?:key|uin|sid|sig|sign|signature|token|ticket|secret|password|cookie|exportkey|session|credential|auth|"
-    r".*(?:_token|token_|_ticket|_key|_sign|_secret|session|auth|signature|expires).*)$")
+# Query names that identify a page or an image variant. Any other one may be a signature, a session or a share token.
+# Those are used in memory only and never written down.
+_RECORDED_NAMES = frozenset({"__biz", "mid", "idx", "sn", "v", "list", "p", "id", "fbid", "story_fbid", "layerid", "modal_id",
+                             "type", "format", "name", "wx_fmt", "action", "album_id"})
 
 
 def approved(url: Any, platform: str) -> Optional[str]:
@@ -73,17 +73,19 @@ def approved(url: Any, platform: str) -> Optional[str]:
     if (parts.scheme.lower() not in {"http", "https"} or "@" in parts.netloc or port not in {None, 80, 443}
             or not any(host == suffix or host.endswith("." + suffix) for suffix in MEDIA_HOSTS.get(platform, ()))):
         return None
-    return urllib.parse.urlunsplit(("https", host, parts.path, parts.query, ""))
+    # Some hosts put readable names into the path. HTTP needs them percent-encoded.
+    path, query = (urllib.parse.quote(part, safe="/%:@!$&'()*+,;=~?-._") for part in (parts.path, parts.query))
+    return urllib.parse.urlunsplit(("https", host, path, query, ""))
 
 
 def recorded(url: str) -> str:
-    """The address as written to disk, without signature or credential parameters."""
+    """The address as written to disk and shown to the user."""
     try:
         parts = urllib.parse.urlsplit(url)
     except ValueError:
         return ""
     kept = [chunk for chunk in parts.query.split("&")
-            if chunk and not _SENSITIVE_NAME.match(urllib.parse.unquote(chunk.partition("=")[0]))]
+            if urllib.parse.unquote(chunk.partition("=")[0]) in _RECORDED_NAMES]
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc.rpartition("@")[2], parts.path, "&".join(kept), ""))
 
 
@@ -185,53 +187,61 @@ def fetch_image(url: str, platform: str, timeout: float = 30.0) -> Tuple[str, by
     return extension, body
 
 
-def retry_once(call: Any) -> Any:
-    """Repeat a free read a single time after a dropped connection. A refusal by the host is final."""
-    try:
-        return call()
-    except SaveError as exc:
-        if exc.code not in TRANSIENT:
-            raise
-        time.sleep(RETRY_PAUSE)
-        return call()
+def retry(call: Any, pauses: Tuple[float, ...] = PAGE_PAUSES) -> Any:
+    """Repeat a free read after a dropped connection. A refusal is final, and a slow host gets one second chance."""
+    for number, pause in enumerate((*pauses, None)):
+        try:
+            return call()
+        except SaveError as exc:
+            if pause is None or exc.code not in TRANSIENT or (number and exc.code == "timeout"):
+                raise
+            time.sleep(pause)
 
 
-def _image(index: int, src: Any, platform: str) -> Tuple[str, bytes]:
+def _image(index: int, src: Any, platform: str, folder: Path) -> str:
+    """Fetch and write one image, so no more than a few are ever held in memory."""
     if index > MAX_IMAGES:
         raise SaveError("image_limit", f"Only the first {MAX_IMAGES} images are stored.")
     url = approved(src, platform)
     if url is None:
         raise SaveError("host_not_allowed", "This image is served from an unapproved host.")
-    return retry_once(lambda: fetch_image(url, platform))
+    extension, body = retry(lambda: fetch_image(url, platform), IMAGE_PAUSES)
+    (folder / "images").mkdir(mode=0o700, exist_ok=True)
+    relative = f"images/{index:03d}{extension}"
+    write_bytes(folder / relative, body)
+    return relative
 
 
 def save_images(urls: List[str], platform: str, folder: Path) -> Tuple[Dict[str, str], List[Dict[str, Any]]]:
     """Store images under folder/images. Return {original address: relative path} and one record per image.
 
-    A few downloads run side by side, files are written in reading order. One failure never stops the rest.
+    A few downloads run side by side and are numbered in reading order. One failure never stops the rest.
     Records keep the public address without its signature.
     """
     mapping: Dict[str, str] = {}
     records: List[Dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        jobs = [pool.submit(_image, index, src, platform) for index, src in enumerate(urls, 1)]
+    pool = ThreadPoolExecutor(max_workers=WORKERS)
+    try:
+        jobs = [pool.submit(_image, index, src, platform, folder) for index, src in enumerate(urls, 1)]
         for index, (src, job) in enumerate(zip(urls, jobs), 1):
             record: Dict[str, Any] = {"index": index, "source": recorded(src) if isinstance(src, str) else "",
                                       "status": "failed"}
             records.append(record)
             try:
-                extension, body = job.result()
-                relative = f"images/{index:03d}{extension}"
-                (folder / "images").mkdir(mode=0o700, exist_ok=True)
-                write_bytes(folder / relative, body)
+                relative = job.result()
             except SaveError as exc:
                 record["reason"] = exc.code
                 continue
             except OSError:
                 record["reason"] = "write_failed"
                 continue
+            except Exception:  # an odd address costs one image, never the text
+                record["reason"] = "unreadable_address"
+                continue
             record.update(status="saved", path=relative)
             mapping[src] = relative
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)  # after an interruption only the few running ones are awaited
     return mapping, records
 
 

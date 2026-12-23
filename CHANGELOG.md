@@ -8,7 +8,8 @@
 - **Optional companions.** Bookmark exports work as input for `save` and `posts`. A separately installed yichen-asr can transcribe videos without captions. Both stay outside this package.
 - **Grok on request.** X discovery through Grok Consult is off by default and runs only when you ask for it in that search. Research imports candidate links and reads the originals.
 - `review-evidence` checks a structured evidence table offline for gaps, dates and conflicts.
-- Xiaohongshu videos on newer pages now return their caption track as a transcript.
+- **Fuller public reads.** Zhihu articles and TikTok photo posts return their pictures. Newer Xiaohongshu pages return their caption track. A Weibo or Douyin link that opens a post over an account page is read as that post.
+- Account search prices are read from the live rate card. The guides no longer repeat block sizes that the service may change.
 - Existing collection, quote, budget and recovery commands keep their behavior.
 
 ## 中文说明

@@ -25,6 +25,7 @@ import re
 import time
 import unicodedata
 import urllib.parse
+from html import unescape
 from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.interface import NormalizedItem
@@ -1565,6 +1566,20 @@ def zhihu_daily_comments(
     return items, raw_all, {"backend": "zhihu_daily_open_comments"}
 
 
+def _zhihu_images(markup: Any) -> List[str]:
+    """Pictures of a Zhihu text in reading order. The page repeats each one for lazy loading."""
+    found: Dict[str, str] = {}
+    for tag in re.findall(r"<img\b[^>]*>", markup) if isinstance(markup, str) else []:
+        for name in ("data-original", "data-actualsrc", "src"):
+            match = re.search(rf"\b{name}=[\"'](https://[^\"'\s]+)", tag)
+            if match:
+                link = unescape(match.group(1))
+                same = re.search(r"v2-[0-9a-f]{32}", link)
+                found.setdefault(same.group(0) if same else link, link)
+                break
+    return list(found.values())
+
+
 def zhihu_collection_or_post(
     url_or_slug: str,
     *,
@@ -1592,13 +1607,15 @@ def zhihu_collection_or_post(
         if not text and not (title and kind == "questions"):
             raise RuntimeError("No public full text for this Zhihu item.")
         author = entry.get("author") or {}
+        images = _zhihu_images(entry.get("content") or entry.get("detail"))
         metrics, approx, missing = extract_metrics({"likes": entry.get("voteupCount"),
                                                    "comments": entry.get("commentCount")})
         return [NormalizedItem(
             "social", "social_free", "zhihu", "post", raw, item_id=ident, title=title, text=text,
             author_name=clean_text(author.get("name")), published_at=normalize_timestamp(entry.get("createdTime")),
             metrics=metrics, approx_metrics=approx, missing_fields=missing,
-            extra={"content_scope": "body" if text else "title"},
+            extra={"content_scope": "body" if text else "title",
+                   **({"image_urls": images} if images else {})},
         )], entry, {"backend": "zhihu_public_article"}
 
     # Zhihu Daily latest feed or single story.
@@ -2032,11 +2049,13 @@ def xiaohongshu_post(
 
 def _xhs_subtitle(video_obj: Dict[str, Any]) -> Optional[str]:
     """The spoken-language caption track. Newer pages keep the track list in a JSON string named mediaV2."""
-    packed = video_obj.get("mediaV2") or (video_obj.get("consumer") or {}).get("mediaV2")
+    def inside(value: Any, name: str) -> Any:
+        return value.get(name) if isinstance(value, dict) else None
+    packed = inside(video_obj, "mediaV2") or inside(inside(video_obj, "consumer"), "mediaV2")
     if isinstance(packed, str):
         with suppress(ValueError):
             packed = json.loads(packed)
-    tracks = ((packed.get("video") or {}).get("subtitles") or {}) if isinstance(packed, dict) else {}
+    tracks = inside(inside(packed, "video"), "subtitles")
     found = [(label != "source", not str(row.get("language") or label).lower().startswith("zh"), row["url"])
              for label, rows in (tracks.items() if isinstance(tracks, dict) else ()) if isinstance(rows, list)
              for row in rows if isinstance(row, dict) and isinstance(row.get("url"), str)]

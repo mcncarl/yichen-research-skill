@@ -424,6 +424,10 @@ _POST_LINKS = {
 }
 
 
+# An account page with one post open on top. Either can be meant, so the reader for the chosen command decides.
+_OVERLAY_KEYS = {"weibo": "layerid", "douyin": "modal_id"}
+
+
 def link_kind(platform: str, value: str) -> str:
     """'profile', 'post' or '' for a full public link. Bare IDs and unknown shapes return ''."""
     if not isinstance(value, str) or not value.lower().startswith(("http://", "https://")):
@@ -439,6 +443,8 @@ def link_kind(platform: str, value: str) -> str:
             first = path.split("/")[1].casefold() if path.count("/") >= 1 else ""
             if kind == "profile" and ((platform == "x" and first in _X_RESERVED)
                                       or (platform == "instagram" and first in _IG_RESERVED)):
+                return ""
+            if kind == "profile" and re.search(rf"(?:^|&){_OVERLAY_KEYS.get(platform, '-')}=\d", p.query):
                 return ""
             if kind == "post" and platform == "youtube" and path == "/watch" and "v=" not in p.query:
                 return ""

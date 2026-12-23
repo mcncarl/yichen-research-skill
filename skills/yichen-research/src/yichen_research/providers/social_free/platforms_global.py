@@ -1417,6 +1417,7 @@ def tiktok_post(
     if target and str(d["id"]) != target[1]:
         raise PublicSourceError("public_identity_mismatch", "Public feed returned a different TikTok post.")
     author = d.get("author") or {}
+    pictures = [u for u in d.get("images") or [] if isinstance(u, str)] if isinstance(d.get("images"), list) else []
     metrics, approx, missing = extract_metrics(
         {
             "views": d.get("play_count"),
@@ -1442,7 +1443,8 @@ def tiktok_post(
                 metrics=metrics,
                 approx_metrics=approx,
                 missing_fields=missing,
-                extra={"hdplay": d.get("hdplay"), "images": d.get("images")},
+                extra={"hdplay": d.get("hdplay"), "images": d.get("images"),
+                       **({"image_urls": pictures} if pictures else {})},
             )
         ],
         payload,

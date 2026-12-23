@@ -22,11 +22,12 @@ ARCHIVE_INSTALL = "npx skills add mcncarl/yichen-skills --skill yichen-content-a
 ENGINES = ("whisper", "stepfun")
 MAX_LINK_FILE = 1024 * 1024
 TRANSCRIBE_SECONDS = 2 * 60 * 60
-_LINK = re.compile(r"https?://[^\s<>\"'`]+", re.I)
+# Share texts put Chinese punctuation or the next word right behind a link.
+_LINK = re.compile(r"https?://[^\s<>\"'`，。；：、！？（）《》「」『』【】“”‘’…]+", re.I)
 
 
 def read_links(name: str) -> List[str]:
-    """Links from a text file, one per line. Blank lines and # comments are skipped, duplicates are dropped."""
+    """Every link of a text file in reading order. # comments are skipped, duplicates are dropped."""
     path = Path(name).expanduser()
     if not path.is_file():
         raise ValueError("The link file does not exist.")
@@ -38,9 +39,10 @@ def read_links(name: str) -> List[str]:
         raise ValueError("The link file must be UTF-8 text.") from exc
     found: List[str] = []
     for line in text.splitlines():
-        match = None if line.lstrip().startswith("#") else _LINK.search(line)
-        if match and match.group(0) not in found:
-            found.append(match.group(0))
+        for link in [] if line.lstrip().startswith("#") else _LINK.findall(line):
+            link = link.rstrip(".,;:!?")
+            if link not in found:
+                found.append(link)
     if not found:
         raise ValueError("The link file contains no public links.")
     return found
@@ -88,23 +90,32 @@ def _report(text: str) -> Dict[str, Any]:
 
 
 def transcribe(source: Path, folder: Path, engine: str, title: str = "") -> Tuple[str, Dict[str, Any]]:
-    """Transcript text and a short record. Raise SaveError when the companion is missing or did not finish."""
+    """Transcript text and a short record. Raise SaveError when the companion is missing or did not finish.
+
+    An error detail named started means the engine ran, so a paid one may have charged the user's own account.
+    """
     script = find_asr()
     if script is None:
         raise SaveError("companion_missing", "Local transcription needs the yichen-asr Skill.", install=ASR_INSTALL)
     target = new_dir(folder / "transcript")
-    code, out, err = run_tool([sys.executable, "-I", "-B", str(script), "--input", str(source), "--output-dir", str(target),
-                               "--asr-engine", engine, "--title", title or source.stem],
-                              TRANSCRIBE_SECONDS, env=_environment(engine))
+    try:
+        code, out, err = run_tool([sys.executable, "-I", "-B", str(script), "--input", str(source), "--output-dir", str(target),
+                                   "--asr-engine", engine, "--title=" + (title or source.stem)],
+                                  TRANSCRIBE_SECONDS, env=_environment(engine))
+    except SaveError as exc:
+        exc.details["started"] = exc.code != "tool_unavailable"
+        raise
     if code:
         report = _report(err)
         reason = report.get("category") if re.fullmatch(r"[a-z_]{3,40}", str(report.get("category"))) else "transcription_failed"
         install = [c for c in report.get("install_commands") or [] if isinstance(c, str)][:3]
-        raise SaveError(reason, "yichen-asr did not finish this transcript.", **({"install": install} if install else {}))
+        # Exit code 2 means yichen-asr refused before it sent anything.
+        raise SaveError(reason, "yichen-asr did not finish this transcript.", started=code != 2,
+                        **({"install": install} if install else {}))
     texts = sorted(path for path in target.glob("*transcript_full.txt") if path.is_file() and not path.is_symlink())
     text = texts[0].read_text(encoding="utf-8", errors="replace").strip() if texts else ""
     if not text:
-        raise SaveError("transcription_failed", "yichen-asr returned no transcript text.")
+        raise SaveError("transcription_failed", "yichen-asr returned no transcript text.", started=True)
     report = _report(out)
     return text, {"engine": engine, "paid": bool(report.get("paid", engine != "whisper")),
                   "model": report.get("asr_model") if isinstance(report.get("asr_model"), str) else None}

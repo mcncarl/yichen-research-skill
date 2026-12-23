@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import runpy
@@ -9,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def require(condition, message):
@@ -25,11 +27,15 @@ def verify(skill, work):
         if set(args) & {"--max-credits", "--fill-gaps", "--confirm", "--accept-tinyfish-charges",
                        "--check-reuse", "--base-url"}:
             raise ValueError("Unexpected spending, account or endpoint option")
-        proc = subprocess.run(
-            [sys.executable, "-IB", str(skill / "scripts/run.py"), *args],
-            cwd=work, capture_output=True, text=True, timeout=45,
-            env={"HOME": str(work), "PATH": os.defpath, "LANG": "en_US.UTF-8",
-                 "YICHEN_DISABLE_LOCAL_EXT": "1", "YICHEN_RESEARCH_STATE_DIR": str(work / "state")})
+        for attempt in range(3):
+            proc = subprocess.run(
+                [sys.executable, "-IB", str(skill / "scripts/run.py"), *args],
+                cwd=work, capture_output=True, text=True, timeout=45,
+                env={"HOME": str(work), "PATH": os.defpath, "LANG": "en_US.UTF-8",
+                     "YICHEN_DISABLE_LOCAL_EXT": "1", "YICHEN_RESEARCH_STATE_DIR": str(work / "state")})
+            if proc.returncode == 0 or "Network error" not in proc.stdout + proc.stderr:
+                break
+            time.sleep(1)  # A dropped connection says nothing about the contract.
         require(proc.returncode == 0 or (args[0] == "--tier" and proc.returncode == 2),
                 f"{args[0]} exit {proc.returncode} {proc.stdout[:160]} {proc.stderr[:160]}")
         value = json.loads(proc.stdout)
@@ -66,7 +72,7 @@ def verify(skill, work):
         print(platform, product, q["estimated_credits"])
 
     for platform, url in [("youtube", "https://youtu.be/dQw4w9WgXcQ"),
-                          ("wechat_channels", "https://weixin.qq.com/sph/AwsGU4v7Fd")]:
+                          ("wechat_channels", "https://weixin.qq.com/sph/AbCdEf12Gh")]:
         options = ("quote", "--action", "post", "--target", url, "--include-transcript")
         t = rate(platform, "transcript")
         q = read(*options)
@@ -92,10 +98,10 @@ def verify(skill, work):
         unit = rate(platform, product)
         steps = plan["steps"]
         if product == "search_accounts":
-            require(plan["effective_limit"] == unit["max_items"] == 40
+            require(plan["effective_limit"] == 40 <= unit["max_items"]
                     and steps[0]["billing_basis"] == unit["billing_basis"] == "searched_units"
-                    and steps[0]["billing_unit_items"] == unit["items_per_block"] == 20, platform + " blocks")
-        blocks = 2 if product == "search_accounts" else 1
+                    and steps[0]["billing_unit_items"] == unit["items_per_block"], platform + " blocks")
+        blocks = math.ceil(40 / unit["items_per_block"]) if product == "search_accounts" else 1
         require(plan["status"] == "ready" and plan["step_products"] == [product]
                 and plan["reserved_credits"] == blocks * unit["credits"], f"{platform} {product} plan")
         print(platform, product, plan["reserved_credits"])
@@ -104,7 +110,8 @@ def verify(skill, work):
     review = read("--tier", "free", *search, "--review-gaps")
     quote = read(*search, "--quote-gaps", review["follow_up"]["plan"])
     require(quote["submitted"] is False and quote["charged_credits"] == 0 and quote.get("confirmation")
-            and quote["ceiling_credits"] == 2 * rate("xiaohongshu", "search_accounts")["credits"],
+            and quote["ceiling_credits"] == math.ceil(40 / rate("xiaohongshu", "search_accounts")["items_per_block"])
+            * rate("xiaohongshu", "search_accounts")["credits"],
             "account supplement quote")
     print("Free review to anonymous supplement quote OK. No orders submitted.")
 

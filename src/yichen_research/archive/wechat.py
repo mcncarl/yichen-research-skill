@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from .files import INVISIBLE_CHARS, SaveError
+from .files import INVISIBLE_CHARS, SaveError, fence
 from .media import approved, recorded
 
 ARTICLE_HOST = "mp.weixin.qq.com"
@@ -128,12 +128,13 @@ CONTENT_SKIP_TAGS = frozenset(
     {
         "script", "style", "noscript", "template", "svg", "iframe", "nav",
         "button", "select", "textarea", "form", "object", "canvas", "audio",
-        "video", "mpvoice", "mpvideo", "qqmusic", "mp-common-profile",
+        "video", "mpvoice", "mp-common-mpaudio", "mpvideo", "qqmusic", "mp-common-profile",
         "mp-miniprogram", "mp-common-videosnap",
     }
 )
 
 VIDEO_TAGS = frozenset({"iframe", "video", "mpvideo", "mp-common-videosnap"})
+AUDIO_TAGS = frozenset({"mpvoice", "mp-common-mpaudio", "qqmusic", "audio"})
 
 VIDEO_ID_RE = re.compile(r"[A-Za-z0-9_.:=+/-]{1,160}")
 
@@ -227,6 +228,8 @@ class PageExtraction:
     signal_text: str
     videos: List[Dict[str, Any]] = field(default_factory=list)
     content_type: str = "article"
+    audios: List[str] = field(default_factory=list)
+    problems: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -265,8 +268,8 @@ def normalize_article_url(raw: str) -> KnownArticle:
         port = parsed.port
     except ValueError as exc:
         raise SaveError("invalid_url", "公众号文章链接无法解析") from exc
-    if parsed.scheme.lower() != "https":
-        raise SaveError("invalid_url", "只接受 HTTPS 公众号文章链接")
+    if parsed.scheme.lower() not in {"http", "https"}:  # older shares use http. The request is always https
+        raise SaveError("invalid_url", "只接受公开的公众号文章链接")
     if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
         raise SaveError("invalid_url", "公众号文章链接不得包含内嵌凭证")
     if port is not None:
@@ -357,6 +360,8 @@ def safe_http_url(value: Optional[str]) -> Optional[str]:
         return None
     if parsed.username is not None or parsed.password is not None:
         return None
+    if (parsed.hostname or "").lower() == ARTICLE_HOST:  # an author's own session parameters are not part of the article
+        return recorded(url)
     return url
 
 
@@ -440,6 +445,9 @@ class MarkdownBuilder:
         self.inline: List[str] = []
         self.images: List[str] = []
         self.videos: List[Dict[str, Any]] = []
+        self.audios: List[str] = []
+        self.svg_depth = 0
+        self.svg_text = 0
         self.text_chars = 0
         self.skip_depth = 0
         self.heading: Optional[int] = None
@@ -467,6 +475,8 @@ class MarkdownBuilder:
         if tag in VIDEO_TAGS and not self.skip_depth and not self.pre_depth:
             # Recorded even when styled hidden: players are often revealed by script.
             self._video(tag, attr_map)
+        elif tag in AUDIO_TAGS and not self.skip_depth and not self.pre_depth:
+            self._audio(attr_map)
         skip = (
             self.skip_depth > 0
             or tag in CONTENT_SKIP_TAGS
@@ -475,6 +485,7 @@ class MarkdownBuilder:
         )
         frame = _Frame(tag, skip=skip)
         self.stack.append(frame)
+        self.svg_depth += tag == "svg"
         if skip:
             self.skip_depth += 1
             return
@@ -490,6 +501,7 @@ class MarkdownBuilder:
             return
         while len(self.stack) > index:
             frame = self.stack.pop()
+            self.svg_depth -= frame.tag == "svg"
             if frame.skip:
                 self.skip_depth -= 1
                 continue
@@ -499,6 +511,8 @@ class MarkdownBuilder:
 
     def text(self, data: str) -> None:
         if self.skip_depth:
+            if self.svg_depth and not any(frame.tag in {"style", "script", "title", "desc"} for frame in self.stack[-2:]):
+                self.svg_text += _visible_len(data)
             return
         if self.pre_depth:
             self.pre_buffer.append(data)
@@ -674,7 +688,8 @@ class MarkdownBuilder:
             self.table_row = None
         elif kind == "cell":
             marker = frame.marker if frame.marker is not None else len(self.inline)
-            cell = " ".join("".join(self.inline[marker:]).split())
+            # A bar inside a cell ends it, even within code or a link.
+            cell = re.sub(r"(?<!\\)\|", r"\\|", " ".join("".join(self.inline[marker:]).split()))
             del self.inline[marker:]
             if self.table_row is None:
                 self.table_row = []
@@ -694,11 +709,7 @@ class MarkdownBuilder:
             self._wrap(frame, "~~", "~~")
         elif kind == "code":
             self.code_depth -= 1
-            if frame.marker is not None:
-                content = "".join(self.inline[frame.marker:])
-                fence = "``" if "`" in content else "`"
-                pad = " " if fence == "``" else ""
-                self._wrap(frame, fence + pad, pad + fence)
+            self._wrap_code(frame)
         elif kind == "link":
             self.link_depth -= 1
             if frame.marker is not None and frame.href:
@@ -737,6 +748,17 @@ class MarkdownBuilder:
         note = f"[视频：{escape_md(label)}，未下载]" if label else "[视频，未下载]"
         # On its own line so following "(...)" text can never turn it into a link.
         self.inline.append(f"\n{note}\n")
+
+    def _audio(self, attrs: Dict[str, str]) -> None:
+        name = clean_meta_text(attrs.get("name") or attrs.get("data-title") or attrs.get("music_name") or attrs.get("title"), 120)
+        self.audios.append(name or "")
+        self.inline.append(f"\n[音频：{escape_md(name)}，未下载]\n" if name else "\n[音频，未下载]\n")
+
+    def _wrap_code(self, frame: _Frame) -> None:
+        content = "".join(self.inline[frame.marker:]) if frame.marker is not None else ""
+        marks = fence(content, 1)
+        pad = " " if len(marks) > 1 else ""
+        self._wrap(frame, marks + pad, pad + marks)
 
     def _wrap(self, frame: _Frame, opener: str, closer: str) -> None:
         if frame.marker is None:
@@ -777,7 +799,7 @@ class MarkdownBuilder:
             elif frame.kind == "strike":
                 self._wrap(frame, "~~", "~~")
             elif frame.kind == "code":
-                self._wrap(frame, "`", "`")
+                self._wrap_code(frame)
         raw = "".join(self.inline)
         self.inline = []
         for frame in open_marks:
@@ -814,9 +836,8 @@ class MarkdownBuilder:
         code = code.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ").strip("\n")
         if not code.strip():
             return
-        longest = max((len(run) for run in re.findall(r"`+", code)), default=0)
-        fence = "`" * max(3, longest + 1)
-        self._emit([fence + self.pre_lang, *code.split("\n"), fence])
+        marks = fence(code, 3)
+        self._emit([marks + self.pre_lang, *code.split("\n"), marks])
 
     def _emit_table(self) -> None:
         rows = [row for row in self.table_rows if any(cell for cell in row)]
@@ -943,7 +964,8 @@ def decode_js_string(value: str) -> str:
             return chr(int(escape[1:], 16))
         return {"n": "\n", "t": "\t", "r": "\r"}.get(escape, escape)
 
-    return re.sub(r"\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|.)", replace, value)
+    # Emoji arrive as two escapes. Apart, they could not even be written to a file.
+    return _join_surrogates(re.sub(r"\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|.)", replace, value))
 
 
 def clean_meta_text(value: Optional[str], limit: int = 300) -> Optional[str]:
@@ -1102,7 +1124,7 @@ def read_js_literal(text: str, pos: int, depth: int = 0) -> Tuple[Any, int]:
         match = string_re.match(text, pos)
         if not match:
             raise ValueError("unterminated string")
-        value = _join_surrogates(decode_js_string(match.group(1)))
+        value = decode_js_string(match.group(1))
         times_one = _JS_TIMES_ONE_RE.match(text, match.end())
         if times_one:
             return _js_number(value.strip()), times_one.end()
@@ -1234,7 +1256,7 @@ def extract_image_post(html_text: str, og_description: Optional[str]) -> Optiona
     if isinstance(fields.get("desc"), str):
         texts.append(html.unescape(fields["desc"]))
     if og_description:
-        texts.append(html.unescape(_join_surrogates(decode_js_string(og_description))))
+        texts.append(html.unescape(decode_js_string(og_description)))
     text = next((value for value in texts if isinstance(value, str) and value.strip()), "")
     builder = image_post_text(text)
     images: List[str] = []
@@ -1303,6 +1325,8 @@ def extract_page(html_text: str) -> PageExtraction:
         videos=list(builder.videos) if builder else [],
     )
     if builder is not None:
+        page.audios = builder.audios
+        page.problems = (["audio_not_saved"] if builder.audios else []) + (["svg_text_skipped"] if builder.svg_text else [])
         return page
     # Only a page without #js_content is ever read as an image post, so
     # regular articles keep exactly the extraction above.

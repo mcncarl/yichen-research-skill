@@ -13,7 +13,8 @@ import unicodedata
 from .core.provenance import enforce, nested_limits
 
 # Compare printed values, not substrings (5 != 50). Conversions need human review.
-_NUMBER = re.compile(r"[-+]?\d+(?:,\d{3})*(?:\.\d+)?%?")
+# A dash after a digit joins a range such as 3-5. It is not the sign of the second number.
+_NUMBER = re.compile(r"(?:(?<!\d)[-+])?\d+(?:,\d{3})*(?:\.\d+)?%?")
 
 
 def _numbers(text):

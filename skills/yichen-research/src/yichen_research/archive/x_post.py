@@ -11,7 +11,7 @@ import re
 import urllib.parse
 from typing import Any, Dict, List, Optional, Tuple
 
-from .files import SaveError
+from .files import SaveError, fence, plain
 
 API = "https://api.fxtwitter.com/2"
 HOSTS = {"x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"}
@@ -140,14 +140,14 @@ def _inline(block: Dict[str, Any], entities: Dict[str, Any], problems: List[str]
             spans.append((start, end, mark, mark))
     out, open_spans, cursor = [], [], 0
     for position in sorted({p for s, e, _, _ in spans for p in (s, e)}):
-        out.append(text[cursor:position])
+        out.append(plain(text[cursor:position]))
         cursor = position
         while open_spans and open_spans[-1][1] == position:
             out.append(open_spans.pop()[3])
         for span in sorted((s for s in spans if s[0] == position), key=lambda s: -s[1]):
             out.append(span[2])
             open_spans.append(span)
-    return "".join(out) + text[cursor:]
+    return "".join(out) + plain(text[cursor:])
 
 
 def _media(article: Dict[str, Any]) -> Dict[str, str]:
@@ -214,7 +214,8 @@ def article_markdown(article: Dict[str, Any]) -> Tuple[str, List[str]]:
         if kind == "atomic":
             line = _atomic(block, entities, media, problems)
         elif kind == "code-block":
-            line = f"```\n{block.get('text') or ''}\n```"
+            code = str(block.get("text") or "")
+            line = f"{fence(code, 3)}\n{code}\n{fence(code, 3)}"
         else:
             text = _inline(block, entities, problems)
             if kind == "blockquote":
@@ -228,6 +229,27 @@ def article_markdown(article: Dict[str, Any]) -> Tuple[str, List[str]]:
         if line.strip():
             lines.append(line)
     return "\n\n".join(lines), sorted(set(problems))
+
+
+def _photos(status: Dict[str, Any]) -> List[str]:
+    media = status.get("media")
+    rows = media.get("photos") if isinstance(media, dict) else None
+    found = [_text(row.get("url")) for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+    return [f"![]({url})" for url in found if url]
+
+
+def _poll(value: Any) -> str:
+    """The options of a poll. They are part of the post and appear nowhere in its text."""
+    rows = value.get("choices") if isinstance(value, dict) else None
+    lines = []
+    for row in rows if isinstance(rows, list) else []:
+        label, share = (_text(row.get("label")), row.get("percentage")) if isinstance(row, dict) else (None, None)
+        if label:
+            lines.append(f"- {plain(label)}" + (f"（{share}%）" if type(share) in (int, float) else ""))
+    if not lines:
+        return ""
+    total = value.get("total_votes")
+    return "\n".join(["投票" + (f"（共 {total} 票）" if type(total) is int else "") + "：", "", *lines])
 
 
 def _handle(status: Dict[str, Any]) -> Optional[str]:
@@ -265,16 +287,17 @@ def render(status: Dict[str, Any]) -> Dict[str, Any]:
             parts.append(f"![封面]({cover_url})")
         parts.append(body)
     else:
-        parts.append(_text(status.get("text")) or "")
-        photos = (status.get("media") or {}).get("photos") if isinstance(status.get("media"), dict) else None
-        for photo in photos if isinstance(photos, list) else []:
-            url = _text(photo.get("url")) if isinstance(photo, dict) else None
-            if url:
-                parts.append(f"![]({url})")
+        parts.append(plain(_text(status.get("text"))))
+        parts.extend(_photos(status))
+        if status.get("poll"):
+            parts.append(_poll(status["poll"]))
+            if not parts[-1]:
+                problems.append("poll_unreadable")
     quote = status.get("quote")
     if isinstance(quote, dict) and quote.get("type") != "tombstone" and _ID.fullmatch(str(quote.get("id"))):
-        name, text = _handle(quote), _text(quote.get("text")) or _text((quote.get("article") or {}).get("title")) or ""
-        lines = [f"引用 @{name}：" if name else "引用：", *text.splitlines(),
+        name, essay = _handle(quote), quote.get("article")
+        text = _text(quote.get("text")) or (_text(essay.get("title")) if isinstance(essay, dict) else None)
+        lines = [f"引用 @{name}：" if name else "引用：", *plain(text).splitlines(), *_photos(quote),
                  f"https://x.com/{name or 'i'}/status/{quote['id']}"]
         parts.append("\n".join("> " + line for line in lines))
     body = "\n\n".join(part for part in parts if part)

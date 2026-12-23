@@ -119,9 +119,13 @@ class UrlNormalizationTests(unittest.TestCase):
             f"https://mp.weixin.qq.com/s?__biz={BIZ}&mid={MID}&idx={IDX}&sn={SN}",
         )
 
-    def test_non_https_other_hosts_credentials_and_ports_are_invalid(self) -> None:
+    def test_an_older_http_share_is_read_over_https(self) -> None:
+        article = wechat.normalize_article_url(f"http://mp.weixin.qq.com/s/{SHORT_ID}")
+        self.assertEqual(article.canonical_url, f"https://mp.weixin.qq.com/s/{SHORT_ID}")
+
+    def test_other_schemes_hosts_credentials_and_ports_are_invalid(self) -> None:
         rejected = (
-            f"http://mp.weixin.qq.com/s/{SHORT_ID}",
+            f"ftp://mp.weixin.qq.com/s/{SHORT_ID}",
             f"https://example.com/s/{SHORT_ID}",
             f"https://mp.weixin.qq.com.evil.example/s/{SHORT_ID}",
             f"https://user:pass@mp.weixin.qq.com/s/{SHORT_ID}",
@@ -311,6 +315,8 @@ IMAGE_POST_COVER = "https://mmbiz.qpic.cn/mmbiz_jpg/postcover/0?wx_fmt=jpeg"
 IMAGE_POST_LINK = (
     f"https://mp.weixin.qq.com/s?__biz={BIZ}&mid=2650000002&idx=1&sn={SN}&scene=142#wechat_redirect"
 )
+# Saved without the share scene. Session parameters an author pasted by accident go the same way.
+IMAGE_POST_SAVED_LINK = IMAGE_POST_LINK.partition("&scene")[0]
 # Description as the page holds it in content_noencode: plain lines plus the
 # editor's inline <a> tags (an article link and a topic tag).
 IMAGE_POST_TEXT = (
@@ -323,7 +329,7 @@ IMAGE_POST_TEXT = (
 IMAGE_POST_MARKDOWN = (
     f"![图 1]({IMAGE_POST_A})\n\n![图 2]({IMAGE_POST_B})\n\n![图 3]({IMAGE_POST_WATERMARKED})\n\n"
     '第一段说明文字，带 "引号" 与 \\*星号\\*。  \n同一段的第二行。\n\n'
-    f"详见：[上一篇]({IMAGE_POST_LINK})\n\n#话题\n"
+    f"详见：[上一篇]({IMAGE_POST_SAVED_LINK})\n\n#话题\n"
 )
 
 
@@ -459,7 +465,7 @@ class ImagePostTests(unittest.TestCase):
         self.assertEqual(from_meta.content_type, "image_post")
         self.assertEqual(from_meta.images, [])
         self.assertTrue(from_meta.markdown.startswith('第一段说明文字，带 "引号"'))
-        self.assertIn(f"[上一篇]({IMAGE_POST_LINK})", from_meta.markdown)
+        self.assertIn(f"[上一篇]({IMAGE_POST_SAVED_LINK})", from_meta.markdown)
         self.assertEqual(from_meta.published_at, "2023-11-14T22:13:20Z")
         self.assertIsNone(wechat.page_failure(from_meta, ""))
 

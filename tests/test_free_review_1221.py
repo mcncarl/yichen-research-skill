@@ -103,6 +103,11 @@ class LinkTypes(unittest.TestCase):
             ("youtube", "https://www.youtube.com/watch?v=FwOTs4UxQS4"): "post",
             ("instagram", "https://www.instagram.com/explore/"): "",
             ("bilibili", "BV1GJ411x7h7"): "",
+            ("weibo", "https://weibo.com/u/1234567890"): "profile",
+            # One post open on top of an account page.
+            ("weibo", "https://weibo.com/u/1234567890?layerid=5000000000000000"): "",
+            ("douyin", "https://www.douyin.com/user/MS4wLjABAAAA?from_tab=post&modal_id=7611845735025364265"): "",
+            ("douyin", "https://www.douyin.com/user/MS4wLjABAAAA?modal_id="): "profile",
         }
         for (platform, url), kind in cases.items():
             with self.subTest(url=url):

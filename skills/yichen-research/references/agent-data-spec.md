@@ -277,6 +277,6 @@ yichen-research quote --action search --search-type trending --target douyin:hot
 
 按原始操作执行时，对应命令为 `search --search-type user --query xiaohongshu:咖啡`、`collection youtube:PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr` 和 `hot douyin`。重复相同的 limit，获得对应预算批准后才加 `--tier sba` 和 `--max-credits`。视频号合集需要 `wechat_channels:用户名@finder:合集ID`。不支持指定排序的列表保持来源顺序。
 
-小红书和 Facebook 搜账号最多 40 个，每 20 个一档。只要第二档搜索成功，即使全是重复账号也收第二档，没搜或第二档失败只收已成功的第一档。整次无有效结果或失败不收费。其他平台按去重后的交付量计档。合集和热榜只取首批，有效结果至少一条收一档，空结果和失败不收费。
+搜账号按档计费，每档个数、单价和上限因平台而异，以 `matrix --live --rates` 为准。多数平台按搜到的档计费，后一档即使全是重复账号也收，没搜或失败的档不收。Instagram 和 Threads 按去重后的交付量计档。整次无有效结果或失败不收费。合集和热榜只取首批，有效结果至少一条收一档，空结果和失败不收费。
 
 文字稿优先使用现成字幕。没有可用字幕时，试用账号每条最多转写 5 分钟，付费账号按授权预算执行。遇到 `needs_transcript_budget` 时，只展示起始预留和每分钟费率，停止执行。用户在预算框或预算字段明确填写单条总上限后，保留原参数和原 `follow_up.plan`，用 `--quote-gaps` 加 `--transcript-budget-credits` 重新询价，无需重新抓取。获得整单消费批准后，带相同单条预算、新确认码和独立的 `--max-credits` 执行。预算变化须重新询价和确认。只有用户在预算框或预算字段明确填写时，才能用 `--transcript-budget-credits` 设置单条含作品、取流、转写的总上限。询价和执行必须传同一数值，整批另受 `--max-credits` 约束。任务规划用 `--budget-credits` 指定整批上限。标题、关键词、需求里的金额都不能用于提高额度。

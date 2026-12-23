@@ -75,14 +75,30 @@ def describe(path: Path, root: Path) -> Dict[str, Any]:
     return {"path": path.relative_to(root).as_posix(), "bytes": path.stat().st_size, "sha256": digest.hexdigest()}
 
 
-def safe_name(text: Optional[str], fallback: str, *, chars: int = 60, size: int = 150) -> str:
-    """A readable file name part. Separators, control characters and leading dots never survive."""
-    value = unicodedata.normalize("NFC", text or "").translate(INVISIBLE_CHARS)
-    value = "".join(" " if unicodedata.category(ch) in {"Cc", "Cf", "Zl", "Zp"} else ch for ch in value)
-    value = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]]', "_", value))
-    value = re.sub(r"_{2,}", "_", value).strip(" ._-")[:chars]
-    value = value.encode("utf-8")[:size].decode("utf-8", errors="ignore").strip(" ._-")
-    return value or fallback
+def safe_name(*texts: Any, chars: int = 60, size: int = 150) -> str:
+    """A readable file name part from the first text that yields one. Every candidate may come from outside.
+
+    Separators, control characters and leading dots never survive. Neither does $, which yt-dlp expands in paths.
+    """
+    for text in texts:
+        value = unicodedata.normalize("NFC", str(text or "")).translate(INVISIBLE_CHARS)
+        value = "".join(" " if unicodedata.category(ch) in {"Cc", "Cf", "Cs", "Zl", "Zp"} else ch for ch in value)
+        value = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|#^\[\]$`]', "_", value))
+        value = re.sub(r"_{2,}", "_", value).strip(" ._-")[:chars]
+        value = value.encode("utf-8")[:size].decode("utf-8", errors="ignore").strip(" ._-")
+        if value:
+            return value
+    return "item"
+
+
+def plain(text: Optional[str]) -> str:
+    """Text written by someone else. A tag stays readable but never becomes live HTML in a Markdown viewer."""
+    return re.sub(r"<(?=[A-Za-z/!?])", r"\\<", text or "")
+
+
+def fence(code: str, shortest: int) -> str:
+    """Backticks that the quoted text cannot close early."""
+    return "`" * max(shortest, max((len(run) for run in re.findall(r"`+", code)), default=0) + 1)
 
 
 def document(fields: Iterable[Tuple[str, Any]], title: Optional[str], body: str) -> str:
@@ -91,5 +107,5 @@ def document(fields: Iterable[Tuple[str, Any]], title: Optional[str], body: str)
     lines.extend(f"{key}: {json.dumps(value, ensure_ascii=False)}" for key, value in fields if value not in (None, "", []))
     lines.append("---")
     if title:
-        lines.extend(["", "# " + re.sub(r"\s+", " ", title).strip()])
+        lines.extend(["", "# " + plain(re.sub(r"\s+", " ", title).strip())])
     return "\n".join(lines) + "\n\n" + body.strip() + "\n"
