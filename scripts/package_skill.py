@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "yichen-research"
 RUNTIME = ROOT / "src" / "yichen_research"
 PACKAGES = (
-    ".", "archive", "core", "providers", "providers/social_free", "providers/social_official",
+    ".", "core", "providers", "providers/social_free", "providers/social_official",
     "providers/social_local_ext", "providers/social_sba", "providers/social_tiered",
 )
 
@@ -23,7 +23,7 @@ def bundle_files() -> Dict[Path, Path]:
     files = {Path("LICENSE"): ROOT / "LICENSE"}
     for rel in ("SKILL.md", "scripts/run.py", "references/agent-data-spec.md",
                 "references/provider-contract.md", "references/access-guide.md",
-                "references/social-data.md", "references/evidence.md", "references/saving.md",
+                "references/social-data.md", "references/evidence.md", "references/companions.md",
                 "providers/sources.md", "analysis/tools.md",
                 "tasks/competitor-analysis.md", "tasks/product-research.md",
                 "tasks/industry-research.md", "tasks/user-research.md",

@@ -1,6 +1,6 @@
 ---
 name: yichen-research
-description: Compare competitors, investigate products or sectors over time, study user needs, content and brand signals. 竞品分析、产品研究、行业研究、用户需求、账号内容与品牌舆情。支持公开网页证据、已有 CSV 和 16 平台的账号、作品、评论、文字稿及热榜。可把公众号、X 长文等公开链接保存成 Markdown、图片和视频，也可搜 GitHub 仓库和小宇宙。可选 SocialBatchAPI REST 补查。单一网页事实查询直接使用宿主搜索。
+description: Compare competitors, investigate products or sectors over time, study user needs, content and brand signals. 竞品分析、产品研究、行业研究、用户需求、账号内容与品牌舆情。支持公开网页证据、已有 CSV 和 16 平台的账号、作品、评论、文字稿及热榜。可选 SocialBatchAPI REST 补查。单一网页事实查询直接使用宿主搜索。
 ---
 
 # Yichen Research
@@ -30,15 +30,13 @@ X 默认不调用 Grok。「搜 X」、普通搜索失败、已经安装插件�
 
 按[来源说明](providers/sources.md)选用本次获准的材料。限定离线时只处理已提供的资料。公开网页由宿主搜索并核对原文。平台读取、报价或订单恢复前先读[社媒数据操作手册](references/social-data.md)。Mote 和已有归档可按授权提供历史材料，不自动读写。
 
-找开源项目用 `find github "关键词"`。找播客用 `find xiaoyuzhou "关键词" --allow-source anysearch`，关键词会发给 AnySearch，先取得同意。
-
 ## 分析工具
 
 按输入选择[离线分析工具](analysis/tools.md)。已有社媒结果可用 `aggregate`，评论明细可用 `analyze-comments`，结构化证据表可用 `review-evidence`。只需阅读材料时直接回答。
 
-## 保存原文
+## 可选配件
 
-用户要求保存、下载或归档已知链接时，用 `save <链接>` 存成 Markdown 和图片，加 `--media all` 才下载视频。已有结果用 `save --from-results` 落盘，不重复请求。收藏导出的链接文件、本机转写等可选配件，以及各平台能存到什么程度，见[保存指南](references/saving.md)。
+读公开原文用 `posts`。用户明确要求内容归档、收藏导出、音视频文件转写或用 Grok 搜 X 时，参见[四项独立配件](references/companions.md)。配件需单独安装，商用须事先取得书面授权。只做调研时不自动运行配件。
 
 ## 交付
 

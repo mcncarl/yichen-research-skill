@@ -1,3 +1,8 @@
+# Yichen Research 0.19.0 · Unreleased · 未发布
+
+- Research keeps the 16 social platforms, post and article reading, evidence analysis and optional SocialBatchAPI access. Use `posts --input-file` to read a list of links. To save files, pass the list to the standalone Content Archive with `archive.py save --from LINKS.txt`. The built-in `save` and `find` commands have been removed.
+- Research 本体保留 16 平台查询、正文读取、分析和 SocialBatchAPI。移除内置归档和 GitHub、小宇宙搜索。内容归档、收藏导出、语音转写、Grok 搜 X 均为[可选配件](skills/yichen-research/references/companions.md)，商用须另获书面授权。
+
 # Yichen Research 0.18.2
 
 ## What changed

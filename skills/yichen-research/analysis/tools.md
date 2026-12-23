@@ -10,10 +10,6 @@
 | 评论明细 CSV、评论命令 JSON 或已保存的计划结果 | `analyze-comments comments.csv` | 去重、分组计数并保留出处。词频不能证明购买意向或总体情绪。 |
 | 已整理的主张、摘录、来源和日期 | `review-evidence ledger.json` | 按[证据表格式](../references/evidence.md)检查缺项、日期、显式反证与数字差异，仍需回看上下文。 |
 
-## 需要联网或写文件的处理
-
-保存原文、下载图片和视频、给没有字幕的视频转文字，都用 `save`，见[保存指南](../references/saving.md)。它会写本地文件，只在用户要求时运行。
-
 ## 使用限制
 
 `analyze-comments` 和 `review-evidence` 可用 `-` 从标准输入读取。离线工具不会自行向平台补查、扣费或写入记忆。保留原始数据和[逐项交付状态](../references/agent-data-spec.md)，不要用汇总掩盖受限、缺失或失败的输入。

@@ -44,7 +44,7 @@ _PUBLIC_SOURCE_HOSTS = {
     "redlib.hbubli.cc", "api.anysearch.com", "uapis.cn", "api.search.tinyfish.ai", "api.fetch.tinyfish.ai", "api.carryfeed.com",
     "api.pullpush.io", "www.wikidata.org", "getdaytrends.com", "arctic-shift.photon-reddit.com",
     "api.fxtwitter.com", "trends24.in", "nitter.mie.foundation", "www.tikwm.com", "mastodon.social",
-    "newsnow.busiyi.world", "qnmlgb.tech", "www.googleapis.com", "socialbatchapi.com", "api.github.com",
+    "newsnow.busiyi.world", "qnmlgb.tech", "www.googleapis.com", "socialbatchapi.com",
 }
 
 # Strict outbound domain allowlist for public platforms, official APIs, CDNs, and discovery endpoints.

@@ -32,7 +32,6 @@ SOURCES = {
     "trends24.in": ("trends24", "chart", "fallback", "review"),
     "qnmlgb.tech": ("wechat-curated", "chart", "automatic", "review"),
     "getdaytrends.com": ("getdaytrends", "chart", "special_board", "review"),
-    "api.github.com": ("github", "repository keywords", "find_command", "public metadata, repository licence applies"),
 }
 OPT_IN = tuple(row[0] for row in SOURCES.values() if row[2] == "opt_in") + ("grok",)
 _CURRENT = ContextVar("research_source_policy", default=None)
@@ -42,14 +41,23 @@ def catalog():
     rows = [dict(host=h, source=n, sends=f, activation=a, use=u)
             for h, (n, f, a, u) in SOURCES.items()]
     return dict(auxiliary_http=rows, optional_cli=["yt-dlp"],
-                optional_skills=[dict(skill="yichen-asr", activation="save --transcribe whisper|stepfun",
-                                      sends="nothing with whisper. stepfun uploads the audio with your own paid key")],
+                optional_skills=[
+                    dict(skill="yichen-content-archive", activation="separate, explicit request",
+                         sends="public links to their platforms, X links to FxTwitter"),
+                    dict(skill="yichen-bookmarks-export", activation="separate, explicit permission for this export",
+                         sends="exported links stay local unless separately approved for reading"),
+                    dict(skill="yichen-asr", activation="separate, explicit request",
+                         sends="local Whisper or audio to the selected transcription service"),
+                    dict(skill="yichen-grok-consult", activation="opt_in",
+                         sends="public X search terms through the optional Grok plugin"),
+                ],
                 optional_mcp=[dict(source="grok", tool="search_x_with_grok", activation="opt_in",
                                    sends="public X keyword, time window and limit to xAI via Grok Consult",
                                    use="per request, user account quota, noncommercial, URL leads only")],
                 note="Free tier only. Endpoints inside external programs depend on their own configuration. "
                      "Use --tier free --platform-only for platform HTTP without these helpers. "
-                     "Commercial permissions for the platform and content must be checked separately.")
+                     "Companions require separate written authorization for commercial use. "
+                     "Check platform and content permissions separately.")
 
 
 def restricted(message):

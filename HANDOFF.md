@@ -1,12 +1,12 @@
-# Yichen Research 0.18.2
+# Yichen Research 0.19.0 本地候选版（基于 0.18.2）
 
-- 入口分四块，互不绑定：`references/tasks/` 研究什么，`methods/` 怎么研究（故意留空），`providers/` 拿什么研究，`analysis/` 用什么处理。约定见 [docs/architecture.md](docs/architecture.md)。
-- `save` 把公开链接存成 Markdown、图片和视频，说明在 [saving.md](skills/yichen-research/references/saving.md)。公众号和 X 用本包自己的读取器，其他平台沿用 `posts`。每次新建目录，不覆盖。图片和视频只从该平台自己的媒体域名下载。
-- `find github` 匿名搜公开仓库。`find xiaoyuzhou` 须 `--allow-source anysearch`。
-- 要登录、要浏览器或要大模型的功能不进本包，只在 `saving.md` 列为配件：yichen-content-archive、yichen-bookmarks-export、yichen-asr，都在 yichen-skills 仓库。
+- 本地分支 `local/research-core-1223`，未发布。与合集的 `local/research-accessories-1223` 配套核验，不替换正式安装。
+- 研究任务、方法、来源和分析工具分开，见 [架构说明](docs/architecture.md)。保留 16 平台 × 9 项操作和 MIT 许可。
+- `posts` 读取作品正文，`posts --input-file` 可按授权读清单。归档、收藏导出、ASR、Grok 分开安装，见[配件说明](skills/yichen-research/references/companions.md)。四项商用均需书面授权。
+- 归档配件处理公开链接。移除核心本地保存、仓库搜索和播客搜索，保留旧资料库的只读入口。
 - Grok 搜 X 默认关闭，用户本次点名才用，交接格式见 `providers/sources.md`。需要 yichen-grok-consult 0.2.0 以上。
 - AnySearch、Nitter、TinyFish 等外部来源仍须显式 `--allow-source` 或同意扣费，默认不启用（逸尘 2026-12-21 定）。
-- 未验证：`save --transcribe` 只用真实 yichen-asr 核对过离线计划和缺依赖提示，没有完整转写过。小红书新版页面的字幕字段只有离线样本。
+- Python 3.9 和 3.12 各通过 963 项离线测试。16 平台的操作清单与 0.18.2 一致，公众号、X、微博可批量读正文。未做真账号、在线采集、付费或发布验收。
 - 修改源码后先运行 `python3 -IB scripts/package_skill.py --sync-skill`，再运行 `--check` 和 `python3 -IB scripts/test_offline.py`。支持 Python 3.9 及以上。
 - 发布前用 `python3 -IB scripts/check_public_contract.py` 联网核价，只做匿名询价。文档不写死账号搜索的档位和单价，以 `matrix --live --rates` 为准。复审状态见 [安全说明](SECURITY.md)。
 - SocialBatchAPI 按关键词搜作品或搜账号，确认没有结果也收一页，X 和快手除外。判断集中在 `search_contract.confirmed_empty`：收了一页的 0 条是答案，不是失败，不能再搜一次。返回 `partial: true` 表示没法确认，不收费。

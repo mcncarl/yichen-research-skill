@@ -69,27 +69,18 @@ yichen-research --tier free --platform-only comments 'https://www.tiktok.com/@cr
 
 命令行的 `--allow-source grok --plan` 只生成本次工具请求。见[宿主调用和候选导入](skills/yichen-research/providers/sources.md#按次使用-grok)。
 
-### 把原文存到本地
+### 四项可选配件
 
-> 用 Yichen Research 把这几个链接保存下来，正文存成 Markdown，图片也要。
+Research 可以读取公开作品，返回正文和可用的媒体链接，再分析证据。以下任务按需单独安装配件。
 
-```sh
-yichen-research save 'https://x.com/gengdaJ/status/2070017127701176534'
-yichen-research save --input-file bookmarks.txt --limit 50
-```
+| 想做什么 | 配件 |
+| --- | --- |
+| 将公开作品、图片和视频保存到本地资料库，支持 10 个平台 | [内容归档 yichen-content-archive](https://github.com/mcncarl/yichen-skills/tree/main/yichen-content-archive) |
+| 经本人明确授权，导出抖音、小红书收藏或 X 书签的链接 | [收藏导出 yichen-bookmarks-export](https://github.com/mcncarl/yichen-skills/tree/main/yichen-bookmarks-export) |
+| 把音视频文件转成文字 | [语音转写 yichen-asr](https://github.com/mcncarl/yichen-skills/tree/main/yichen-asr) |
+| 本次点名用 Grok 找 X 帖子 | [Grok 搜 X 插件 yichen-grok-consult](https://github.com/mcncarl/yichen-skills/tree/main/plugins/yichen-grok-consult) |
 
-公众号文章保留标题、表格和代码，X 长文保留链接和内嵌帖子。加 `--media all` 再下载视频。先打开结果目录里的 `index.md`，每条链接的状态都在里面。已有文件不会被覆盖。`--preview` 可以离线查看每条链接会联系谁。已经取到的结果用 `save --from-results` 落盘，不重复请求。
-
-抖音视频、播客和语音转写需要[可选配件](skills/yichen-research/references/saving.md#可选配件)，不装也不影响其他功能。
-
-### 搜 GitHub 项目和小宇宙
-
-```sh
-yichen-research find github "agent memory language:python" --sort stars
-yichen-research find xiaoyuzhou "AI 创业" --allow-source anysearch
-```
-
-GitHub 走匿名查询。小宇宙会把关键词发给 AnySearch，先确认同意。
+Research 本体采用 [MIT 许可](LICENSE)。四项配件按[合集许可](https://github.com/mcncarl/yichen-skills/blob/main/LICENSE)授权，用于公司内部业务或其他商用须事先取得书面授权。Research 的 `--commercial` 模式禁用 Grok 搜 X。资料本身的使用权另行确认。详见[配件使用说明](skills/yichen-research/references/companions.md)。
 
 ### 验证安装
 
@@ -127,7 +118,7 @@ python3 -IB skills/yichen-research/scripts/run.py --version
 
 ## 免费结果与按需补查
 
-0.18.2 的 Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
+0.19.0 候选版 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps

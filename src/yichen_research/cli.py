@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 from . import __version__, comment_evidence
 from . import gap_quote
 from .gap_review import Review
+from .core.link_input import read_links
 from .core.access import render_setup, setup_guide
 from .core.doctor import render_doctor_markdown, run_doctor
 from .core.interface import CHARGE_FIELDS, NormalizedItem, ResearchEnvelope, capture_inputs
@@ -341,11 +342,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_posts.add_argument("--no-wait", action="store_true", help="Return batch_id immediately if queued")
     p_posts.add_argument("--idempotency-key", default=None, help="Optional idempotency key for safe retries")
 
-    from . import find
-    from .archive import command as archive_command
-    archive_command.register(sub, shared_opts)
-    find.register(sub, shared_opts)
-
     p_prof = sub.add_parser("profiles", parents=[shared_opts], help="Fetch creator/company profiles and recent posts")
     p_prof.add_argument("targets", nargs="+")
     p_prof.add_argument("--platform", default=None)
@@ -449,25 +445,6 @@ def _require_client(provider: Any, command_name: str) -> Any:
     return client
 
 
-def _run_local(args: argparse.Namespace, as_md: bool) -> int:
-    """Commands that read public pages and keep their own result shape. They can never reach a paid service."""
-    def reader() -> Any:
-        free = default_registry(base_url=args.base_url, include_local=False).get("social_free")
-        free.commercial, free.platform_only = args.commercial, getattr(args, "platform_only", False)
-        return free
-
-    if as_md:
-        raise ValueError(f"{args.command} returns JSON only." + (" Open index.md in the output directory to read." if args.command == "save" else ""))
-    if args.command == "find":
-        from . import find
-        code, result = find.run(args, lambda *request: reader().transport(*request))
-    else:
-        from .archive import command as archive_command
-        code, result = archive_command.run(args, load_item=_item_from_dict, provider=reader)
-    _emit(result)
-    return code
-
-
 def main(argv: Optional[List[str]] = None) -> int:
     with cli_delivery(), capture_inputs():
         return _run(argv)
@@ -498,11 +475,8 @@ def _run(argv: Optional[List[str]] = None) -> int:
         if args.command == "sources":
             _emit(source_policy.catalog())
             return 0
-        if args.command in {"save", "find"}:
-            return _run_local(args, as_md)
         if args.command == "posts":
             if args.input_file:
-                from .archive.companions import read_links
                 args.urls = list(dict.fromkeys([*args.urls, *read_links(args.input_file)]))
             if not args.urls:
                 raise ValueError("Give at least one public link or --input-file.")
