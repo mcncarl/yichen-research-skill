@@ -21,7 +21,7 @@ MAX_IMAGE_BYTES = 20 * 1024 * 1024
 MAX_IMAGES = 200
 MAX_VIDEO_BYTES = 4 * 1024 ** 3
 WORKERS = 4
-PAGE_PAUSES, IMAGE_PAUSES = (1.0,), (1.0, 3.0)  # seconds before each repeat
+PAGE_PAUSES, MEDIA_PAUSES = (1.0,), (1.0, 3.0)  # seconds before each repeat
 TRANSIENT = frozenset({"network_error", "timeout", "incomplete_download"})
 
 # Suffixes seen serving each platform's public media. Anything else stays a link in the saved text.
@@ -205,7 +205,7 @@ def _image(index: int, src: Any, platform: str, folder: Path) -> str:
     url = approved(src, platform)
     if url is None:
         raise SaveError("host_not_allowed", "This image is served from an unapproved host.")
-    extension, body = retry(lambda: fetch_image(url, platform), IMAGE_PAUSES)
+    extension, body = retry(lambda: fetch_image(url, platform), MEDIA_PAUSES)
     (folder / "images").mkdir(mode=0o700, exist_ok=True)
     relative = f"images/{index:03d}{extension}"
     write_bytes(folder / relative, body)
@@ -251,7 +251,8 @@ def save_video(url: Any, platform: str, path: Path, timeout: float = 60.0) -> Pa
     if target is None:
         raise SaveError("host_not_allowed", "This video is served from an unapproved host.")
     partial = path.with_name(path.name + ".part")
-    with _open(target, platform, "video/mp4", timeout) as response:
+    # Only the connection is repeated. Once bytes arrive, a break leaves the .part file and is reported.
+    with retry(lambda: _open(target, platform, "video/mp4", timeout), MEDIA_PAUSES) as response:
         if _type(response) not in VIDEO_TYPES:
             raise SaveError("unexpected_type", "The response is not an MP4 video.")
         expected = _declared(response)

@@ -12,7 +12,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from test_save_command import ARTICLE, POST, SaveCase, fx, status
+from test_save_command import ARTICLE, POST, FakeAnswer, SaveCase, fx, status
 from yichen_research import cli
 from yichen_research.archive import command, companions, files, media, video, wechat
 from yichen_research.archive.files import SaveError
@@ -236,6 +236,16 @@ class CompletenessTests(BoundaryCase):
         self.assertEqual(attempts("network_error", "network_error", "network_error"), (0, 3, "network_error"))
         self.assertEqual(attempts("timeout", "timeout"), (0, 2, "timeout"))
         self.assertEqual(attempts("http_error"), (0, 1, "http_error"))
+
+    def test_a_video_connection_is_repeated_before_the_first_byte_only(self):
+        good = FakeAnswer(b"1234", Content_Type="video/mp4", Content_Length="4")
+        with patch.object(media, "open_media", side_effect=[ConnectionResetError(), OSError("EOF"), good]) as opened:
+            self.assertEqual(media.save_video("https://video.twimg.com/a.mp4", "x", self.root / "a.mp4").read_bytes(), b"1234")
+        self.assertEqual(opened.call_count, 3)
+        short = FakeAnswer(b"12", Content_Type="video/mp4", Content_Length="4")
+        with patch.object(media, "open_media", side_effect=[short]) as opened, self.assertRaises(SaveError):
+            media.save_video("https://video.twimg.com/a.mp4", "x", self.root / "b.mp4")
+        self.assertEqual(opened.call_count, 1)
 
 
 class BatchTests(BoundaryCase):
