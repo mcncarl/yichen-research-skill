@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from test_save_command import ARTICLE, POST, FakeAnswer, SaveCase, fx, status
 from yichen_research import cli
+from yichen_research.comment_evidence import public_post
 from yichen_research.archive import command, companions, files, media, video, wechat
 from yichen_research.archive.files import SaveError
 from yichen_research.evidence import _numbers
@@ -126,6 +127,21 @@ class SignatureTests(BoundaryCase):
             self.assertNotIn("SIGN1", self.disk(payload) + json.dumps(payload))
         self.assertIn("](https://pbs.twimg.com/media/a?format=jpg&name=orig)", self.disk(payload))  # needed to open the picture
         self.assertEqual(media.recorded("https://a.example/x?accessToken=1&apikey=2&X-Amz-Credential=3&jwt=4&code=5&v=ok"), "https://a.example/x?v=ok")
+
+    def test_a_cleaned_link_still_names_the_same_work(self):
+        number = "7300000000000000001"
+        for link in ("https://www.bilibili.com/video/BV1xx411c7mD?p=3&", "https://www.youtube.com/watch?v=jNQXAC9IVRw&",
+                     "https://mp.weixin.qq.com/s?__biz=MzA3MDM3NjE5NQ==&mid=2650846993&idx=2&sn=0123456789abcdef0123456789abcdef&",
+                     f"https://www.douyin.com/user/abc?modal_id={number}&", f"https://www.douyin.com/discover?vid={number}&",
+                     "https://weixin.qq.com/sph/AbCdEf12Gh?", "https://channels.weixin.qq.com/finder-preview/pages/sph?id=AbCdEf12Gh&",
+                     "https://channels.weixin.qq.com/web/pages/feed?eid=export%2FUzFfAgtgekIEAQAAAAAA1234&",
+                     "https://channels.weixin.qq.com/web/pages/feed?objectId=14000000000000000001&",
+                     "https://www.kuaishou.com/x?photoId=3xabcdefghij12&", "https://www.facebook.com/watch/?v=1234567890123&",
+                     f"{TIKTOK}?", f"{POST}?", "https://www.reddit.com/r/a/comments/1abcde/title/?"):
+            with self.subTest(link=link):
+                cleaned = media.recorded(link + "xsec_token=T&share_id=T")
+                self.assertNotIn("=T", cleaned)
+                self.assertEqual(public_post(cleaned), public_post(link.rstrip("?&")))
 
     def test_share_tokens_stay_in_memory(self):
         link = "https://www.xiaohongshu.com/explore/65aa00000000000000000001?xsec_token=TOKEN1&xsec_source=pc"

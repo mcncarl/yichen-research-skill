@@ -54,7 +54,8 @@ VIDEO_TYPES = {"video/mp4", "application/octet-stream", "binary/octet-stream"}
 # Query names that identify a page or an image variant. Any other one may be a signature, a session or a share token.
 # Those are used in memory only and never written down.
 _RECORDED_NAMES = frozenset({"__biz", "mid", "idx", "sn", "v", "list", "p", "id", "fbid", "story_fbid", "layerid", "modal_id",
-                             "type", "format", "name", "wx_fmt", "action", "album_id"})
+                             "vid", "aweme_id", "photoId", "objectId", "feedId", "eid", "type", "format", "name", "wx_fmt",
+                             "action", "album_id"})
 
 
 def approved(url: Any, platform: str) -> Optional[str]:
