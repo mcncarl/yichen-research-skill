@@ -755,6 +755,7 @@ def run_ytdlp_json(
     argv = [
         *prefix,
         "--ignore-config",
+        "--no-plugin-dirs",
         "--no-cookies",
         "--skip-download",
         "--dump-single-json",
@@ -776,6 +777,8 @@ def run_ytdlp_json(
         argv.extend(extra_args)
     argv.extend(["--", clean_target])
     rc, stdout, stderr = cmd_runner(argv, timeout)
+    if rc and "no such option: --no-plugin-dirs" in (stderr or ""):  # older than the switch
+        rc, stdout, stderr = cmd_runner([arg for arg in argv if arg != "--no-plugin-dirs"], timeout)
     if rc != 0 or not stdout.strip():
         _YTDLP_LAST["reason"] = _ytdlp_reason(stderr)
         return None

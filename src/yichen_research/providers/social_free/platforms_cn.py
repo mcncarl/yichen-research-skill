@@ -119,6 +119,12 @@ def _bili_extract_bvid_or_aid(url_or_id: str, transport: HttpTransport) -> Tuple
     return None, None
 
 
+def _bili_part(link: str) -> int:
+    """The part of a multi-part video a link names. Bare IDs and plain links mean the first one."""
+    values = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query).get("p", []) if "://" in link else []
+    return int(values[0]) if len(values) == 1 and re.fullmatch(r"0*[1-9]\d{0,3}", values[0]) else 1
+
+
 def bilibili_search(
     query: str,
     *,
@@ -261,6 +267,9 @@ def bilibili_post(
     transport: HttpTransport = default_http_transport,
     source: str = "detail",
 ) -> Tuple[List[NormalizedItem], Any, Dict[str, Any]]:
+    if "b23.tv" in url_or_id.lower():  # resolved once, here, because the part number is only in the full link
+        hop = transport("GET", url_or_id.strip(), {"User-Agent": DEFAULT_UA}, None, 10.0, False)
+        url_or_id = hop.headers.get("location") or url_or_id
     bvid, aid = _bili_extract_bvid_or_aid(url_or_id, transport)
     if not bvid and not aid:
         raise ValueError(f"Could not parse Bilibili BV/AV ID from {url_or_id!r}")
@@ -316,13 +325,20 @@ def _bili_view(url_or_id: str, payload: dict, bvid: Optional[str], aid: Optional
     )
     resolved_bv = str(view.get("bvid") or bvid or "")
     resolved_aid = view.get("aid") or aid
-    cid = view.get("cid")
+    cid, part = view.get("cid"), _bili_part(url_or_id)
+    pages = [row for row in view.get("pages") or [] if isinstance(row, dict) and row.get("cid")]
+    page: Dict[str, Any] = {}
+    if part > 1:
+        page = next((row for row in pages if row.get("page") == part), {})
+        if not page:
+            raise PublicSourceError("invalid_target", f"Bilibili lists no part {part} for this video.")
+        cid = page["cid"]
 
     transcript: Optional[str] = None
     subtitle_langs: List[str] = []
     # Inline CC subtitle metadata from View.subtitle.list or /x/player/v2
     with suppress(*OPTIONAL_ERRORS):
-        sub_list = ((view.get("subtitle") or {}).get("list")) or []
+        sub_list = [] if part > 1 else ((view.get("subtitle") or {}).get("list")) or []  # listed for the first part only
         if include_transcript and resolved_aid and cid:
             if not sub_list:
                 p2 = transport(
@@ -384,7 +400,7 @@ def _bili_view(url_or_id: str, payload: dict, bvid: Optional[str], aid: Optional
     extra_info: Dict[str, Any] = {
         "aid": resolved_aid,
         "cid": cid,
-        "duration": view.get("duration"),
+        "duration": page.get("duration") or view.get("duration"),
         "danmaku": stat.get("danmaku"),
         "coin": stat.get("coin"),
         "tags": tags[:15],
@@ -396,15 +412,20 @@ def _bili_view(url_or_id: str, payload: dict, bvid: Optional[str], aid: Optional
         extra_info["video_url"] = video_url
     if subtitle_langs:
         extra_info["subtitle_tracks"] = subtitle_langs
+    if len(pages) > 1:
+        extra_info.update(part=part, part_count=len(pages))
+    name = clean_text(view.get("title"))
+    if part > 1:  # every part shares the title of the whole
+        name = " ".join(filter(None, (name, f"P{part}", clean_text(page.get("part")))))
 
     item = NormalizedItem(
         source_domain="social",
         provider_id="social_free",
         platform="bilibili",
         item_type="post",
-        canonical_url=f"https://www.bilibili.com/video/{resolved_bv}/" if resolved_bv else url_or_id,
+        canonical_url=(f"https://www.bilibili.com/video/{resolved_bv}/" + (f"?p={part}" if part > 1 else "")) if resolved_bv else url_or_id,
         item_id=resolved_bv or str(resolved_aid or ""),
-        title=clean_text(view.get("title")),
+        title=name,
         text=clean_text(view.get("desc")),
         transcript=transcript,
         author_name=clean_text(owner.get("name")),

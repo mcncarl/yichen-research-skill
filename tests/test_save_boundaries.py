@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from contextlib import redirect_stdout
@@ -18,6 +19,7 @@ from yichen_research.comment_evidence import public_post
 from yichen_research.archive import command, companions, files, media, video, wechat
 from yichen_research.archive.files import SaveError
 from yichen_research.evidence import _numbers
+from yichen_research.providers.social_free.http_utils import run_ytdlp_json
 from yichen_research.providers.social_free.platforms_cn import _xhs_subtitle, zhihu_collection_or_post
 from yichen_research.providers.social_free.platforms_global import tiktok_post
 from yichen_research.providers.social_sba.adapter import SocialBatchProvider
@@ -87,7 +89,7 @@ class StrictModeTests(BoundaryCase):
         self.assertFalse(any("StepFun" in name for row in preview("--transcribe", "whisper") for name in row["recipients"]))
 
     def test_a_podcast_search_respects_every_switch_against_indexes(self):
-        for flag in ("--no-index", "--platform-only", "--commercial"):
+        for flag in ("--no-index", "--no-primary-index", "--platform-only", "--commercial"):
             with self.subTest(flag=flag), patch.object(cli, "default_registry", side_effect=AssertionError("requested")), \
                     redirect_stdout(io.StringIO()) as text:
                 self.assertEqual(cli.main(["find", "xiaoyuzhou", "创业", "--allow-source", "anysearch", flag]), 2)
@@ -154,10 +156,12 @@ class SignatureTests(BoundaryCase):
     def test_session_parameters_inside_an_article_are_dropped_and_album_links_still_work(self):
         body = ('<p><a href="https://mp.weixin.qq.com/s?__biz=MzA&amp;mid=1&amp;idx=1&amp;sn=abcdef12&amp;key=KEY1&amp;uin=U&amp;pass_ticket=KEY1">前文</a>'
                 '<a href="https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzA&amp;action=getalbum&amp;album_id=42">合集</a>'
-                '<a href="https://example.com/?key=kept">外链</a></p>')
+                '<a href="https://example.com/?key=kept">外链</a>'
+                '<a href="https://mp.weixin.qq.com/s?__biz=MzB&amp;amp;mid=2&amp;amp;idx=3&amp;amp;sn=fedcba98&amp;amp;scene=21">旧文</a></p>')
         text = self.item(self.save(ARTICLE, answers={"mp.weixin": article(body)}))[1]
         self.assertNotIn("KEY1", text)
-        for part in ("__biz=MzA&mid=1&idx=1&sn=abcdef12)", "action=getalbum&album_id=42)", "https://example.com/?key=kept)"):
+        for part in ("__biz=MzA&mid=1&idx=1&sn=abcdef12)", "action=getalbum&album_id=42)", "https://example.com/?key=kept)",
+                     "__biz=MzB&mid=2&idx=3&sn=fedcba98)"):
             self.assertIn(part, text)
 
 
@@ -178,6 +182,34 @@ class CompletenessTests(BoundaryCase):
             comment("x", "回复一", "https://x.com/a/status/11", parent_id="1234567890"), comment("x", "回复二", "https://x.com/b/status/12", parent_id="1234567890")))
         found = [(row["title"], row["source"]) for row in payload["items"]]
         self.assertEqual(found, [("评论 2 条", TIKTOK), ("评论 1 条", BILI), ("评论 2 条", "https://x.com/i/status/1234567890")])
+
+    def test_replies_with_links_of_their_own_make_one_readable_list(self):
+        rows = [{"platform": "threads", "item_type": "comment", "text": f"回复{n}", "canonical_url": f"https://www.threads.com/@u{n}/post/Cabc{n}",
+                 "extra": {"parent_id": "DEfgh1234"}} for n in range(4)]
+        payload = self.save("--from-results", self.results(*rows))
+        self.assertEqual([(row["title"], row["source"]) for row in payload["items"]], [("评论 4 条", "https://www.threads.com/t/DEfgh1234")])
+        rows = [{"platform": "youtube", "item_type": "comment", "text": f"评论{n}", "canonical_url": f"https://www.youtube.com/watch?v=jNQXAC9IVR{n}&lc=TOKEN"}
+                for n in range(3)]
+        text = self.item(self.save("--from-results", self.results(*rows), out="own"))[1]
+        self.assertIn("评论2 [原文](https://www.youtube.com/watch?v=jNQXAC9IVR2)", text)
+        self.assertNotIn("TOKEN", text)
+
+    def test_each_part_of_a_long_video_is_its_own_work(self):
+        view = {"code": 0, "data": {"View": {"bvid": "BV1xx411c7mD", "aid": 1, "cid": 11, "title": "课程", "desc": "简介", "pubdate": 1600000000, "stat": {}, "owner": {},
+                                             "subtitle": {"list": [{"lan": "zh", "subtitle_url": "https://a.hdslb.com/first"}]},
+                                             "pages": [{"cid": 11, "page": 1, "part": "开篇"}, {"cid": 22, "page": 2, "part": "第二讲", "duration": 9}]}}}
+        answers = {"b23.tv": "", "view/detail": json.dumps(view), "cid=22&fnval": '{"code": 0}', "cid=11&fnval": '{"code": 0}', "/first": '{"body": [{"content": "第一集的话"}]}',
+                   "player/v2?aid=1&cid=22": json.dumps({"code": 0, "data": {"subtitle": {"subtitles": [{"lan": "zh", "subtitle_url": "https://a.hdslb.com/second"}]}}}),
+                   "/second": '{"body": [{"content": "第二集的话"}]}'}
+        payload = self.save(BILI, BILI + "?p=2", BILI + "?p=9", answers=answers)
+        self.assertEqual([(row["status"], row["source"]) for row in payload["items"]],
+                         [("partial", BILI + "/"), ("partial", BILI + "/?p=2"), ("failed", BILI + "?p=9")])
+        self.assertEqual([row.get("incomplete") for row in payload["items"][:2]], [["part_1_of_2_only"], ["part_2_of_2_only"]])
+        first, second = (self.item(payload, number) for number in (0, 1))
+        self.assertIn("第一集的话", first[1])
+        self.assertIn("第二集的话", second[1])
+        self.assertNotIn("第一集的话", second[1])
+        self.assertEqual((second[2]["title"], second[2]["duration"]), ("课程 P2 第二讲", 9))
 
     def test_use_restrictions_travel_with_the_copy(self):
         rows = ({"platform": "reddit", "source_tier": "free", "item_type": "comment", "text": "c", "extra": {"non_commercial_only": True}},
@@ -291,6 +323,27 @@ class BatchTests(BoundaryCase):
         texts = [path.read_text(encoding="utf-8") for path in self.root.rglob("content.md")]
         self.assertTrue(any("第一行" in text and "interrupted" in text for text in texts))
 
+    def test_an_interruption_does_not_wait_for_running_pictures(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def fetch(url, platform):
+            if url.endswith("1"):
+                raise KeyboardInterrupt
+            release.wait(20)
+            return ".png", b"late"
+        page = article("".join(f'<p><img data-src="https://mmbiz.qpic.cn/a/{n}"></p>' for n in (1, 2, 3)))
+        started = time.monotonic()
+        with patch.object(media, "fetch_image", side_effect=fetch), self.assertRaises(KeyboardInterrupt):
+            self.save(ARTICLE, answers={"mp.weixin": page})
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertIn("正文内容足够长", next(self.root.rglob("content.md")).read_text(encoding="utf-8"))
+        self.assertTrue((self.root / "run/index.md").is_file())
+        release.set()  # let the two late pictures land before the folder is removed
+        for worker in threading.enumerate():
+            if worker.name.startswith("ThreadPoolExecutor"):
+                worker.join(10)
+
     def test_an_older_article_link_is_not_called_an_account(self):
         link = ARTICLE.replace("https", "http")
         self.assertEqual(self.save(link, answers={ARTICLE: article("<p>x</p>")})["items"][0]["status"], "saved")
@@ -308,14 +361,16 @@ class MarkdownTests(BoundaryCase):
         text = self.item(self.save(ARTICLE, answers={"mp.weixin": article(body, title=tag.replace("<", "&lt;"))}))[1]
         self.assertIn("``` `` " + tag + " `` ```", text)
         self.assertIn("`` a ` " + tag + " ``", text)
-        self.assertIn("\n# \\" + tag, text)
+        shown = tag.replace("<", "&lt;")
+        self.assertIn("\n# " + shown, text)
         essay = {"title": "长文", "content": {"blocks": [{"text": "看 " + tag}, {"type": "code-block", "text": "```\n" + tag}]}}
         text = self.item(self.save(POST, answers={"fxtwitter": fx(status(article=essay))}, out="essay"))[1]
-        self.assertIn("看 \\" + tag, text)
+        self.assertIn("看 " + shown, text)
         self.assertIn("````\n```\n" + tag + "\n````", text)
         rows = ({"platform": "weibo", "text": tag, "item_id": "1"}, {"platform": "weibo", "item_type": "comment", "text": tag, "author_name": tag})
         payload = self.save("--from-results", self.results(*rows), out="rows")
-        self.assertEqual(self.disk(payload).count("\\" + tag), 3)
+        self.assertEqual(self.disk(payload).count(shown), 3)
+        self.assertEqual(files.plain("\\" + tag), "\\" + shown)  # a backslash in the text cannot undo it
         self.assertNotIn("<img", (Path(payload["output_dir"]) / "index.md").read_text(encoding="utf-8"))
 
 
@@ -362,6 +417,21 @@ class TranscriptTests(BoundaryCase):
                 patch.object(companions, "run_tool", side_effect=SaveError("timeout", "slow")):
             companions.transcribe(self.root / "a.m4a", self.root, "stepfun")
         self.assertTrue(caught.exception.details["started"])
+
+    def test_a_plain_save_does_not_start_a_program_for_captions(self):
+        class Reader:
+            transport = None
+            asked = []
+
+            def fetch(self, action, urls, **options):
+                self.asked.append((options["include_media"], options["include_transcript"]))
+                return type("Envelope", (), {"items": [], "errors": [{"code": "empty_result", "message": "x"}]})()
+        for link, argv, expected in (("https://weibo.com/1234567890/OaBcDeFgH", (), (True, False)), ("https://weibo.com/1234567890/OaBcDeFgH", ("--media", "all"), (True, True)),
+                                     (TIKTOK, ("--media", "none"), (False, True))):
+            with self.subTest(argv=argv), patch.object(cli, "default_registry") as registry, redirect_stdout(io.StringIO()):
+                registry.return_value.get.return_value = reader = Reader()
+                cli.main(["save", link, *argv, "--output-dir", str(self.root / str(len(reader.asked)))])
+                self.assertEqual(reader.asked[-1], expected)
 
     def test_tiktok_captions_are_read_before_anything_paid_is_suggested(self):
         page = tiktok_page(video={"playAddr": "https://v16-webapp-prime.tiktok.com/x.mp4",
@@ -419,6 +489,32 @@ class ToolTests(unittest.TestCase):
             self.assertIs(signal.getsignal(signal.SIGHUP), signal.SIG_IGN)
             self.assertIsNot(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)
         self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)
+
+    @unittest.skipIf(sys.platform == "win32", "process groups")
+    def test_a_signal_during_the_start_still_ends_the_new_program(self):
+        real, started = subprocess.Popen, []
+
+        def slow_start(*argv, **options):
+            started.append(real(*argv, **options))
+            os.kill(os.getpid(), number)  # arrives before the caller holds the process
+            time.sleep(0.01)
+            return started[-1]
+        for number, expected in ((signal.SIGINT, KeyboardInterrupt), (signal.SIGTERM, SystemExit), (signal.SIGHUP, SystemExit)):
+            before = signal.signal(number, signal.default_int_handler if number == signal.SIGINT else signal.SIG_DFL)
+            self.addCleanup(signal.signal, number, before)
+            with self.subTest(signal=number.name), patch.object(video.subprocess, "Popen", side_effect=slow_start), self.assertRaises(expected):
+                video.run_tool([sys.executable, "-I", "-c", "import time; time.sleep(20)"], 30)
+            self.assertIsNotNone(started[-1].returncode)
+        self.assertIsNone(video._held)
+
+    def test_public_reads_also_switch_plugins_off(self):
+        calls = []
+
+        def runner(argv, timeout):
+            calls.append(argv)
+            return (2, "", "yt-dlp: error: no such option: --no-plugin-dirs") if "--no-plugin-dirs" in argv else (0, '{"id": "x"}', "")
+        self.assertEqual(run_ytdlp_json("jNQXAC9IVRw", cmd_runner=runner), {"id": "x"})
+        self.assertEqual(["--no-plugin-dirs" in argv for argv in calls], [True, False])
 
     def test_fragment_paths_and_old_programs(self):
         info = {"id": "a", "format_id": "d", "url": "https://v.redd.it/x/DASH.mpd", "fragment_base_url": "https://v.redd.it/x/", "fragments": [{"path": "seg1"}]}

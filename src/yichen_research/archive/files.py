@@ -93,7 +93,7 @@ def safe_name(*texts: Any, chars: int = 60, size: int = 150) -> str:
 
 def plain(text: Optional[str]) -> str:
     """Text written by someone else. A tag stays readable but never becomes live HTML in a Markdown viewer."""
-    return re.sub(r"<(?=[A-Za-z/!?])", r"\\<", text or "")
+    return re.sub(r"<(?=[A-Za-z/!?])", "&lt;", text or "")  # a backslash could be undone by one in the text
 
 
 def fence(code: str, shortest: int) -> str:

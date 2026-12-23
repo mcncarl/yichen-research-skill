@@ -62,24 +62,31 @@ def _stop(process: Any) -> None:
     process.communicate()
 
 
+_held: Optional[List[int]] = None  # signals that arrive while a program is being started
+
+
+def _leave(number: int, _frame: Any = None) -> None:
+    if _held is not None:  # between fork and return nobody could stop the new program yet
+        _held.append(number)
+        return
+    raise KeyboardInterrupt if number == signal.SIGINT else SystemExit(128 + number)
+
+
 @contextmanager
 def stop_signals() -> Iterator[None]:
-    """Raise when this process is told to end, so the tool it started ends with it. Ctrl-C already raises."""
+    """Raise when this process is told to end, so the tool it started ends with it."""
     if threading.current_thread() is not threading.main_thread():
         yield
         return
-
-    def leave(number: int, _frame: Any) -> None:
-        raise SystemExit(128 + number)
-
-    names = [getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)]
-    # nohup and similar wrappers ignore a signal on purpose. That choice stays.
-    before = {number: signal.signal(number, leave) for number in names if signal.getsignal(number) is not signal.SIG_IGN}
+    names = [getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP") if hasattr(signal, name)]
+    # nohup, background jobs and callers with a handler of their own keep what they chose.
+    usual = {signal.SIG_DFL, signal.default_int_handler, _leave}
+    before = {number: signal.signal(number, _leave) for number in names if signal.getsignal(number) in usual}
     try:
         yield
     finally:
         for number, handler in before.items():
-            signal.signal(number, handler if handler is not None else signal.SIG_DFL)
+            signal.signal(number, handler)
 
 
 def run_tool(argv: List[str], timeout: float, text: Optional[str] = None, watch: Optional[Path] = None,
@@ -91,12 +98,18 @@ def run_tool(argv: List[str], timeout: float, text: Optional[str] = None, watch:
 
 def _run(argv: List[str], timeout: float, text: Optional[str], watch: Optional[Path],
          env: Optional[Dict[str, str]]) -> Tuple[int, str, str]:
+    global _held
+    process, _held = None, []
     try:
         process = subprocess.Popen(argv, env=env or tool_environment(), text=True, start_new_session=True,
                                    stdin=subprocess.PIPE if text is not None else subprocess.DEVNULL,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except (OSError, ValueError) as exc:
         raise SaveError("tool_unavailable", "The local tool could not be started.") from exc
+    finally:
+        waiting, _held = _held, None
+        if waiting and process is None:
+            _leave(waiting[0])
     deadline = time.monotonic() + timeout
     while True:
         remaining = deadline - time.monotonic()
@@ -104,6 +117,8 @@ def _run(argv: List[str], timeout: float, text: Optional[str], watch: Optional[P
             _stop(process)
             raise SaveError("timeout", "The local tool did not finish within the time limit.")
         try:
+            if waiting:
+                _leave(waiting.pop())
             out, err = process.communicate(text, timeout=min(POLL_SECONDS, remaining))
             return process.returncode, out or "", err or ""
         except subprocess.TimeoutExpired:

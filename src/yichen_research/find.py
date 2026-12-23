@@ -83,7 +83,7 @@ def run(args: Any, transport: Callable[..., Any]) -> Tuple[int, Dict[str, Any]]:
     if not 1 <= args.limit <= top:
         raise ValueError(f"limit must be between 1 and {top} for {args.source}.")
     if args.source == "xiaoyuzhou":
-        if any(getattr(args, name, False) for name in ("commercial", "platform_only", "no_index")):
+        if any(getattr(args, name, False) for name in ("commercial", "platform_only", "no_index", "no_primary_index")):
             raise ValueError("Podcast pages are found through a public index, which this mode disables.")
         if sharing != {"anysearch"}:
             raise ValueError("This search sends the keywords to AnySearch. Add --allow-source anysearch once the user agrees.")

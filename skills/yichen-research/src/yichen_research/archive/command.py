@@ -25,7 +25,9 @@ MAX_LINKS = 100
 WECHAT_GAP = 1.5  # seconds between two article pages
 BLOCK_LIMIT = 3
 ALWAYS_VIDEO = {"youtube", "bilibili", "tiktok"}
-CAPTIONED = ALWAYS_VIDEO | {"xiaohongshu", "weibo", "linkedin", "facebook"}
+CAPTIONED = ALWAYS_VIDEO | {"xiaohongshu"}
+# Looking for captions starts yt-dlp here, so it waits until a video or its words are wanted.
+CAPTIONED_ON_REQUEST = {"weibo", "linkedin", "facebook"}
 # The reader only obtained a pointer to the work, not its text.
 THIN = {"title", "snippet", "share_metadata", "embedded_card", "embed_link", "suggestion", "feed_title", "chart_title",
         "historical_link", "indexed_links", "live_room"}
@@ -118,8 +120,8 @@ def _recipients(platform: str, reader: str, want: str, strict: bool, engine: Opt
              "public_reader": [platform + " public pages" + ("" if strict else " and the sources listed by the sources command")]}[reader]
     if want != "none":
         names.extend(media.MEDIA_HOSTS.get(platform, ()))
-    if platform in video.VIDEO_HOSTS and not strict and (want == "all" or engine):
-        names.append("yt-dlp (local program)")
+    if platform in video.VIDEO_HOSTS and not strict:
+        names.append("yt-dlp (local program)" if want == "all" or engine else "yt-dlp (local program, only when the page needs it)")
     if engine and (platform == "x" or platform in video.VIDEO_HOSTS):
         names.append("yichen-asr (local program)")
         if engine == "stepfun":
@@ -153,8 +155,12 @@ def _from_item(item: NormalizedItem, limits: Optional[Dict[str, Any]] = None) ->
         problems=["reader:" + scope] if scope in THIN else [],
         facts={"item_type": item.item_type, "content_scope": scope, "metrics": {k: v for k, v in item.metrics.items() if v is not None},
                "read_with": extra.get("public_source") or item.provider_id,
-               **{k: extra[k] for k in ("tags", "duration", "length_seconds", "ip_location", "source_chain", "source_credit") if extra.get(k)},
+               **{k: extra[k] for k in ("part", "part_count", "tags", "duration", "length_seconds", "ip_location", "source_chain", "source_credit") if extra.get(k)},
                **{flag: True for flag in FLAGS if extra.get(flag) or (limits or {}).get(flag)}})
+
+
+# Replies there are posts of their own and name the one they answer.
+_REPLY_LINKS = {"x": "https://x.com/i/status/", "threads": "https://www.threads.com/t/"}
 
 
 def _comments(items: List[NormalizedItem], limits: Dict[str, Any]) -> List[Content]:
@@ -162,18 +168,24 @@ def _comments(items: List[NormalizedItem], limits: Dict[str, Any]) -> List[Conte
     groups: Dict[str, Tuple[str, List[NormalizedItem]]] = {}
     for item in items:
         link, parent = item.extra.get("post_url") or item.extra.get("source_post_url"), str(item.extra.get("parent_id") or "")
-        if not link and item.platform == "x" and parent.isdigit():  # a reply on X is a post of its own
-            link = f"https://x.com/i/status/{parent}"
+        if not link and item.platform in _REPLY_LINKS and re.fullmatch(r"[\w-]{4,32}", parent):
+            link = _REPLY_LINKS[item.platform] + parent
         key, link = _identity(item.platform, str(link or item.canonical_url or ""))
         groups.setdefault(key, (link, []))[1].append(item)
+    for platform in {item.platform for item in items}:
+        single = [key for key, (_, rows) in groups.items() if rows[0].platform == platform]
+        if len(single) > 1 and all(len(groups[key][1]) == 1 for key in single):
+            # One comment per link means the links are the comments' own. One list, with each link beside its comment.
+            groups[platform] = ("", [groups.pop(key)[1][0] for key in single])
     contents = []
     for link, rows in groups.values():
         lines = []
         for item in rows:
+            own = "" if link or not item.canonical_url else f" [原文]({media.recorded(item.canonical_url)})"
             likes = item.metrics.get("likes")
             meta = "，".join(str(part) for part in (item.published_at, f"{likes} 赞" if likes is not None else None) if part)
             lines.append(f"- **{plain(item.author_name or item.author_handle or '匿名')}**{f'（{meta}）' if meta else ''}："
-                         + plain(re.sub(r"\s+", " ", item.text or "").strip()))
+                         + plain(re.sub(r"\s+", " ", item.text or "").strip()) + own)
         contents.append(Content(
             platform=rows[0].platform, url=link, item_id="comments", title=f"评论 {len(rows)} 条", body="\n".join(lines),
             facts={"item_type": "comments", "count": len(rows),
@@ -181,17 +193,17 @@ def _comments(items: List[NormalizedItem], limits: Dict[str, Any]) -> List[Conte
     return contents
 
 
-def _read(url: str, platform: str, reader: str, provider: Any) -> Content:
+def _read(url: str, platform: str, reader: str, provider: Any, want: str, words: bool) -> Content:
     """One work, with a single repeat after a dropped connection."""
     def once() -> Content:
         try:
-            return _read_once(url, platform, reader, provider)
+            return _read_once(url, platform, reader, provider, want, words)
         except PublicTransportError as exc:  # its message names the host and proxy state, never the full link
             raise SaveError("timeout" if exc.is_timeout else "network_error", str(exc)) from exc
     return media.retry(once)
 
 
-def _read_once(url: str, platform: str, reader: str, provider: Any) -> Content:
+def _read_once(url: str, platform: str, reader: str, provider: Any, want: str, words: bool) -> Content:
     if reader == "article_page":
         article, page = wechat.read(url, provider.transport)
         return Content(platform=platform, url=article.canonical_url, item_id=article.identity[0], title=page.title,
@@ -205,7 +217,8 @@ def _read_once(url: str, platform: str, reader: str, provider: Any) -> Content:
                        handle=post["author_handle"], published_at=normalize_timestamp(post["created_timestamp"]),
                        body=post["body"], images=post["images"], videos=post["videos"], problems=post["problems"],
                        facts={"item_type": post["kind"], "metrics": post["metrics"], "read_with": "fx"})
-    envelope = provider.fetch("post", [url], include_media=True, include_transcript=platform in CAPTIONED)
+    envelope = provider.fetch("post", [url], include_media=want != "none",
+                              include_transcript=platform in CAPTIONED or (words and platform in CAPTIONED_ON_REQUEST))
     if not envelope.items:
         error = (envelope.errors or [{}])[0]
         code = {"public_timeout": "timeout", "public_fetch_failed": "network_error"}.get(error.get("code"), error.get("code"))
@@ -270,6 +283,8 @@ def _store(content: Content, run_dir: Path, number: int, want: str, engine: Opti
             except Exception:
                 problems.append("transcript:transcription_failed")
                 charged = engine == "stepfun"
+        if (saved or transcript) and content.facts.get("part_count", 1) > 1:
+            problems.append(f"part_{content.facts['part']}_of_{content.facts['part_count']}_only")
         if not content.body.strip() and not transcript and not saved and not any(p.startswith("reader:") for p in problems):
             problems.append("text_missing")
         done = True
@@ -414,7 +429,7 @@ def run(args: Any, *, load_item: Callable[[Dict[str, Any]], NormalizedItem], pro
                             if waited:
                                 time.sleep(WECHAT_GAP)
                             waited = True
-                        content = _read(target, platform, reader, reader_of)
+                        content = _read(target, platform, reader, reader_of, want, want == "all" or bool(args.transcribe))
                         blocked = 0 if platform == "wechat" else blocked
                     row["source"] = media.recorded(content.url) or row["source"]
                     # The comments of a work are not a copy of the work.

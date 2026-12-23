@@ -361,7 +361,7 @@ def safe_http_url(value: Optional[str]) -> Optional[str]:
     if parsed.username is not None or parsed.password is not None:
         return None
     if (parsed.hostname or "").lower() == ARTICLE_HOST:  # an author's own session parameters are not part of the article
-        return recorded(url)
+        return recorded(url.replace("&amp;", "&"))  # page source sometimes escapes the separators twice
     return url
 
 

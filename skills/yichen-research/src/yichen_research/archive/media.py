@@ -55,7 +55,7 @@ VIDEO_TYPES = {"video/mp4", "application/octet-stream", "binary/octet-stream"}
 # Those are used in memory only and never written down.
 _RECORDED_NAMES = frozenset({"__biz", "mid", "idx", "sn", "v", "list", "p", "id", "fbid", "story_fbid", "layerid", "modal_id",
                              "vid", "aweme_id", "photoId", "objectId", "feedId", "eid", "type", "format", "name", "wx_fmt",
-                             "action", "album_id"})
+                             "action", "album_id", "hid", "voice_id", "q", "query", "keyword", "topic"})
 
 
 def approved(url: Any, platform: str) -> Optional[str]:
@@ -241,8 +241,10 @@ def save_images(urls: List[str], platform: str, folder: Path) -> Tuple[Dict[str,
                 continue
             record.update(status="saved", path=relative)
             mapping[src] = relative
-    finally:
-        pool.shutdown(wait=True, cancel_futures=True)  # after an interruption only the few running ones are awaited
+    except BaseException:  # interrupted. The text must reach the disk before a running download ends
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown(wait=True)
     return mapping, records
 
 
