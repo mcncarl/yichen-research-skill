@@ -1,4 +1,4 @@
-# Yichen Research 0.18.1
+# Yichen Research 0.18.2
 
 - 入口分四块，互不绑定：`references/tasks/` 研究什么，`methods/` 怎么研究（故意留空），`providers/` 拿什么研究，`analysis/` 用什么处理。约定见 [docs/architecture.md](docs/architecture.md)。
 - `save` 把公开链接存成 Markdown、图片和视频，说明在 [saving.md](skills/yichen-research/references/saving.md)。公众号和 X 用本包自己的读取器，其他平台沿用 `posts`。每次新建目录，不覆盖。图片和视频只从该平台自己的媒体域名下载。

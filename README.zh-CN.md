@@ -127,7 +127,7 @@ python3 -IB skills/yichen-research/scripts/run.py --version
 
 ## 免费结果与按需补查
 
-0.18.1 的 Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
+0.18.2 的 Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps

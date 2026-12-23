@@ -21,6 +21,7 @@ from yichen_research.providers.social_sba.client import SocialBatchClient
 A = "https://www.tiktok.com/@test/video/7106594312292453601"
 B = "https://www.tiktok.com/@test/video/7106594312292453602"
 BASE = ["comments", A, B, "--limit", "4", "--no-wait"]
+SPEC = Path(__file__).resolve().parents[1] / "skills/yichen-research/references/agent-data-spec.md"
 
 
 def item(platform="tiktok", kind="comment", **fields):
@@ -122,6 +123,9 @@ class TestFreeReview(unittest.TestCase):
         follow = self.run_cli(cmd + ["--review-gaps"])["follow_up"]
         self.assertIn("免费试用积分", follow["notice"])
         self.assertIn("按量付费", follow["notice"])
+        # Sign-in options change on the website. An installed copy must not promise credits for one of them.
+        for text in (follow["notice"], SPEC.read_text(encoding="utf-8")):
+            self.assertNotRegex(text, r"(Google|GitHub|Gmail|QQ|Outlook)[^。]{0,12}(登录|注册)[^。]{0,12}积分")
         self.assertNotIn("plan", follow)
         self.assertFalse(follow["submitted"] or follow["quoted"] or self.calls)
 

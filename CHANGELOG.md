@@ -1,13 +1,12 @@
-# Yichen Research 0.18.1
+# Yichen Research 0.18.2
 
 ## What changed
 
-- **A paid search with no results now costs one page.** SocialBatchAPI charges the price of one page when a keyword search for posts or accounts finds nothing. X and Kuaishou stay free, and so do failed searches and searches it cannot confirm. Quotes carry the rule in `empty_search_note`, so you see it before you approve.
-- A charged search with no results is reported as confirmed empty instead of failed. Agents no longer have a reason to run it, and pay for it, a second time.
+- **Trial credits are described without naming a login.** The Skill used to say that new accounts get trial credits by signing in with Google. SocialBatchAPI now offers them through more sign-in options, so the Skill only says that eligible new accounts get them. The live quote still shows the current amount.
 
 ## 中文说明
 
-SocialBatchAPI 改了规则：按关键词搜作品或搜账号，没有结果也按一页收费，X 和快手除外。搜索失败、没法确认有没有结果，都不收费。询价结果里会写明这条规则。扣了一页的空结果现在显示「已确认空结果」，不再显示成失败，AI 助手不会因此再搜一次、再付一次。
+原来的提示写着「通过 Google 登录可获免费试用积分」。SocialBatchAPI 现在有更多登录和注册方式都送，所以改成只说「符合条件的新账号可获免费试用积分」，具体数额仍以询价结果为准。
 
 ## Installation
 
@@ -15,7 +14,18 @@ SocialBatchAPI 改了规则：按关键词搜作品或搜账号，没有结果�
 npx skills add mcncarl/yichen-research-skill
 ```
 
-After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.18.1. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.18.2. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+
+## 0.18.1
+
+### What changed
+
+- **A paid search with no results now costs one page.** SocialBatchAPI charges the price of one page when a keyword search for posts or accounts finds nothing. X and Kuaishou stay free, and so do failed searches and searches it cannot confirm. Quotes carry the rule in `empty_search_note`, so you see it before you approve.
+- A charged search with no results is reported as confirmed empty instead of failed. Agents no longer have a reason to run it, and pay for it, a second time.
+
+### 中文说明
+
+SocialBatchAPI 改了规则：按关键词搜作品或搜账号，没有结果也按一页收费，X 和快手除外。搜索失败、没法确认有没有结果，都不收费。询价结果里会写明这条规则。扣了一页的空结果现在显示「已确认空结果」，不再显示成失败，AI 助手不会因此再搜一次、再付一次。
 
 ## 0.18.0
 
