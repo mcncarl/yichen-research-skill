@@ -141,7 +141,8 @@ class EvidenceReviewTests(unittest.TestCase):
         # Git drops empty directories. Building must not depend on a marker file.
         package = runpy.run_path(str(ROOT / "scripts/package_skill.py"))
         with tempfile.TemporaryDirectory() as directory:
-            checkout = Path(directory) / "checkout"
+            directory = Path(directory).resolve()  # macOS serves /var through a link
+            checkout = directory / "checkout"
             checkout.mkdir()
             for item in SKILL.rglob("*"):
                 if item.is_file() and "__pycache__" not in item.parts:
@@ -150,7 +151,7 @@ class EvidenceReviewTests(unittest.TestCase):
                     dest = checkout / rel
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(item.read_bytes())
-            target = Path(directory) / "bundle"
+            target = directory / "bundle"
             with patch.dict(package["build"].__globals__, {"SKILL": checkout}):
                 self.assertEqual(package["skill_drift"](), [])
                 self.assertFalse((checkout / "methods").exists())
