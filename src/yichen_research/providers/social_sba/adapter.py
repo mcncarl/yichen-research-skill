@@ -919,8 +919,7 @@ class SocialBatchProvider(ResearchProvider):
                 if action == "comments" and confirmed_empty_comments(result):
                     job["state"] = "empty"
                     continue
-                if (mode and mode != "posts" and result.get("items") == [] and result.get("count") == 0
-                        and result.get("billable_units") == 0 and entry.get("charged_credits") == 0):
+                if mode and search_contract.confirmed_empty(mode, result, entry):
                     job["state"] = "empty"
                     continue
                 if platform == "wechat":

@@ -185,6 +185,10 @@ class QuoteResult:
             elif any("same_price_up_to" in row for row in units):
                 out["page_billing_note"] = ("按页计费：不足一页也按整页预留和扣费。billing_terms 中带 "
                                             "same_price_up_to 的输入，把 --limit 提高到该条数不加价。")
+        if (self.action == "search" and out.get("search_type", "posts") in ("posts", "accounts")
+                and any(isinstance(row, dict) and row.get("valid", True) and row.get("platform") not in ("x", "kuaishou")
+                        for row in self.items)):
+            out["empty_search_note"] = "搜索没有结果也按一页收费，X 和快手除外。失败或无法确认有没有结果时不收费。"
         hint = self.raw.get("planning")
         if isinstance(hint, dict) and hint.get("scope") == "profile_and_posts":
             out["planning"] = {"scope": "profile_and_posts", "command": "plan",

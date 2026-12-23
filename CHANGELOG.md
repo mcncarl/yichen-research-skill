@@ -1,6 +1,25 @@
-# Yichen Research 0.18.0
+# Yichen Research 0.18.1
 
 ## What changed
+
+- **A paid search with no results now costs one page.** SocialBatchAPI charges the price of one page when a keyword search for posts or accounts finds nothing. X and Kuaishou stay free, and so do failed searches and searches it cannot confirm. Quotes carry the rule in `empty_search_note`, so you see it before you approve.
+- A charged search with no results is reported as confirmed empty instead of failed. Agents no longer have a reason to run it, and pay for it, a second time.
+
+## 中文说明
+
+SocialBatchAPI 改了规则：按关键词搜作品或搜账号，没有结果也按一页收费，X 和快手除外。搜索失败、没法确认有没有结果，都不收费。询价结果里会写明这条规则。扣了一页的空结果现在显示「已确认空结果」，不再显示成失败，AI 助手不会因此再搜一次、再付一次。
+
+## Installation
+
+```sh
+npx skills add mcncarl/yichen-research-skill
+```
+
+After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.18.1. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+
+## 0.18.0
+
+### What changed
 
 - **One entry, four parts.** Choose a research task, a source and a tool independently. Six task briefs cover competitors, products, industries, user needs, content and brand mentions. Research methods stay empty until there is one worth reusing.
 - **Save originals.** `save` turns public links into Markdown with images, and video on request. WeChat articles keep headings, tables and code. X Articles keep links and embedded posts. Results you already fetched can be written with `--from-results`. Nothing is overwritten, and every link reports saved, partial, failed or unsupported.
@@ -12,17 +31,9 @@
 - Account search prices are read from the live rate card. The guides no longer repeat block sizes that the service may change.
 - Existing collection, quote, budget and recovery commands keep their behavior.
 
-## 中文说明
+### 中文说明
 
 研究入口分成四块：研究什么、怎么研究、拿什么研究、用什么处理。六类研究任务可以单选或组合，研究方法暂时留空。新增 `save`，把公众号、X 长文和其他公开链接存成 Markdown、图片和视频，已经取到的结果也能直接落盘。新增 `find`，搜 GitHub 仓库和小宇宙。收藏导出和本机转写做成可选配件，不装也能用。Grok 搜 X 默认关闭，本次点名才用。原有取数、询价、预算和订单恢复命令不变。
-
-## Installation
-
-```sh
-npx skills add mcncarl/yichen-research-skill
-```
-
-After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.18.0. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
 
 ## 0.17.0
 

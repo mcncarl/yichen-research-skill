@@ -111,6 +111,23 @@ def batch_mode(batch, jobs, expected=None, offset=0):
     return mode or (expected["search_type"] if expected else "posts")
 
 
+def confirmed_empty(mode, result, entry):
+    """The service finished the search and nothing matched.
+
+    For posts and accounts that answer costs one unit. A repeated order shows the unit without a new charge.
+    Collections and trending lists stay free when empty. ``partial`` marks a search the service could not
+    confirm, which is free and never counts as an answer.
+    """
+    if result.get("items") != [] or result.get("count") != 0 or result.get("partial") is True:
+        return False
+    units, charge = result.get("billable_units"), entry.get("charged_credits")
+    if type(units) is not int or type(charge) not in (int, float) or charge < 0:
+        return False
+    if mode in ("posts", "accounts") and units == 1:
+        return True
+    return mode != "posts" and units == 0 and charge == 0
+
+
 def terms(entry):
     result = entry.get("result") if isinstance(entry.get("result"), dict) else {}
     terms = {}

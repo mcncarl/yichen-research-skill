@@ -57,9 +57,9 @@ def _rate_text(rate):
         rate_text += f'，最多 {rate["max_blocks"]} 档'
     basis = rate.get("billing_basis")
     if basis == "searched_units":
-        rate_text += "。每个关键词按搜索成功的档数计费，成功的档即使全是重复账号也计费，未执行或失败的档不计。整次为空或失败收 0 积分"
+        rate_text += "。每个关键词按搜索成功的档数计费，成功的档即使全是重复账号也计费，未执行或失败的档不计。没有结果也收一档，X 和快手除外。失败收 0 积分"
     elif basis == "delivered_accounts":
-        rate_text += "。每个关键词按去重后实际交付的账号数分档，空结果或失败收 0 积分"
+        rate_text += "。每个关键词按去重后实际交付的账号数分档。没有结果也收一档，X 和快手除外。失败收 0 积分"
     elif basis == "nonempty_list":
         rate_text += "。只取首批，每个非空列表收一档，不足一档也收一档，空结果或失败收 0 积分"
     if "member_max_items" in rate:

@@ -136,7 +136,8 @@ def search_fields(fields):
     """A projection must still carry the server's settlement and scope metadata."""
     paths = projected_fields(fields)
     if paths:
-        paths = sorted(set(paths) | {"platform", "query", "search_type", "count", "billing_basis", "billable_units"})
+        paths = sorted(set(paths) | {"platform", "query", "search_type", "count", "partial",
+                                    "billing_basis", "billable_units"})
         if len(paths) > 64:
             raise ValueError("Search field selection exceeds the server limit including receipt fields.")
     return paths

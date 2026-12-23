@@ -228,6 +228,46 @@ class NineAdapter(JournalCase):
         self.assertEqual(result.status, "completed")
         self.assertEqual(result.billing["search_receipts"][0]["billable_units"], 0)
 
+    def test_a_charged_empty_search_is_an_answer(self):
+        """A confirmed empty search costs one unit. Reported as a failure, an agent would search and pay again."""
+        def plain(data):            # a post search carries neither of these
+            for key in ("search_type", "billing_basis"):
+                data["items"][0]["result"].pop(key)
+            return data
+
+        for mode in ("posts", "accounts"):
+            for charge in (73, 0):  # a repeated order shows the unit without a new charge
+                with self.subTest(mode=mode, charge=charge):
+                    data = receipt(mode, "facebook", "x", [], charge=charge)
+                    data["items"][0]["result"].update(partial=False, pagination_status="end")
+                    out = self.provider._to_envelope("search", plain(data) if mode == "posts" else data, 200)
+                    self.assertEqual((out.status, out.errors, out.coverage["_jobs"][0]["state"]), ("completed", [], "empty"))
+                    self.assertEqual(out.billing["charged_credits"], charge)
+
+        for mode in ("posts", "accounts"):      # the service could not confirm it: free, and not an answer
+            with self.subTest(unsure=mode):
+                data = receipt(mode, "facebook", "x", [], units=0, charge=0)
+                data["items"][0]["result"].update(partial=True, pagination_status="single_page")
+                out = self.provider._to_envelope("search", plain(data) if mode == "posts" else data, 200)
+                self.assertNotEqual(out.coverage["_jobs"][0]["state"], "empty")
+                self.assertEqual([e["code"] for e in out.errors], ["empty_result"])
+
+        for mode, platform, query in (("trending", "x", "hot"), ("collection", "wechat_channels", "a@finder:1")):
+            with self.subTest(list=mode):       # an empty list stays free, so a charge here is a mismatch
+                out = self.provider._to_envelope("search", receipt(mode, platform, query, []), 200)
+                self.assertEqual(out.coverage["_jobs"][0]["state"], "failed")
+        odd = receipt("accounts", "facebook", "x", [], units=2, charge=146)
+        self.assertEqual(self.provider._to_envelope("search", odd, 200).coverage["_jobs"][0]["state"], "failed")
+
+    def test_a_search_quote_says_what_no_results_cost(self):
+        def note(platforms, mode="posts", action="search"):
+            rows = [dict(valid=True, platform=p) for p in platforms]
+            quote = QuoteResult("social_sba", action, len(rows), len(rows), 0, items=rows, raw=dict(search_type=mode))
+            return quote.to_public_dict().get("empty_search_note", "")
+        self.assertIn("也按一页收费", note(["tiktok"]))
+        self.assertIn("也按一页收费", note(["x", "weibo"], "accounts"))
+        self.assertEqual(note(["x", "kuaishou"]) + note(["tiktok"], "trending") + note(["tiktok"], action="comments"), "")
+
     def test_later_page_cannot_change_search_scope(self):
         self.payload["batch"]["total"] = 2
         page = receipt("accounts", "facebook", "K:Q", [dict(id="8", handle="other")], limit=40)

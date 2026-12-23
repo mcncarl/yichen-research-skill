@@ -13,7 +13,7 @@
 
 ### 只询价缺口
 
-这里用小红书搜账号演示如何补查。当前免费层无法直查该项，第一步可能返回退出码 2。读 JSON 中的 `follow_up.candidates` 和 `follow_up.plan`，缺少任一项就停止。第二档成功搜索即计费，即使结果全部重复。第二档未搜索或失败只计成功的第一档。整次无有效结果不收费。
+这里用小红书搜账号演示如何补查。当前免费层无法直查该项，第一步可能返回退出码 2。读 JSON 中的 `follow_up.candidates` 和 `follow_up.plan`，缺少任一项就停止。第二档成功搜索即计费，即使结果全部重复。第二档未搜索或失败只计成功的第一档。没有结果也收一档，失败不收费。
 
 以下三条命令是三个独立阶段。保留第一次的 JSON，不串成自动执行脚本。仅在用户允许存储时使用本地文件，避免覆盖已有资料。可以用包内的 `python3 -IB <skill-directory>/scripts/run.py` 替换命令名。
 
@@ -277,6 +277,6 @@ yichen-research quote --action search --search-type trending --target douyin:hot
 
 按原始操作执行时，对应命令为 `search --search-type user --query xiaohongshu:咖啡`、`collection youtube:PLZHQObOWTQDMsr9K-rj53DwVRMYO3t5Yr` 和 `hot douyin`。重复相同的 limit，获得对应预算批准后才加 `--tier sba` 和 `--max-credits`。视频号合集需要 `wechat_channels:用户名@finder:合集ID`。不支持指定排序的列表保持来源顺序。
 
-搜账号按档计费，每档个数、单价和上限因平台而异，以 `matrix --live --rates` 为准。多数平台按搜到的档计费，后一档即使全是重复账号也收，没搜或失败的档不收。Instagram 和 Threads 按去重后的交付量计档。整次无有效结果或失败不收费。合集和热榜只取首批，有效结果至少一条收一档，空结果和失败不收费。
+搜账号按档计费，每档个数、单价和上限因平台而异，以 `matrix --live --rates` 为准。多数平台按搜到的档计费，后一档即使全是重复账号也收，没搜或失败的档不收。Instagram 和 Threads 按去重后的交付量计档。搜索没有结果也收一档，X 和快手除外。失败或无法确认有没有结果时不收费。合集和热榜只取首批，有效结果至少一条收一档，空结果和失败不收费。
 
 文字稿优先使用现成字幕。没有可用字幕时，试用账号每条最多转写 5 分钟，付费账号按授权预算执行。遇到 `needs_transcript_budget` 时，只展示起始预留和每分钟费率，停止执行。用户在预算框或预算字段明确填写单条总上限后，保留原参数和原 `follow_up.plan`，用 `--quote-gaps` 加 `--transcript-budget-credits` 重新询价，无需重新抓取。获得整单消费批准后，带相同单条预算、新确认码和独立的 `--max-credits` 执行。预算变化须重新询价和确认。只有用户在预算框或预算字段明确填写时，才能用 `--transcript-budget-credits` 设置单条含作品、取流、转写的总上限。询价和执行必须传同一数值，整批另受 `--max-credits` 约束。任务规划用 `--budget-credits` 指定整批上限。标题、关键词、需求里的金额都不能用于提高额度。
