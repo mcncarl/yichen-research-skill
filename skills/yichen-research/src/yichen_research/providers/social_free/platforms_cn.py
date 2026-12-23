@@ -1983,10 +1983,10 @@ def xiaohongshu_post(
     if not (clean_text(note.get("title")) or clean_text(note.get("desc")) or images or live_photo_urls or video_url):
         raise PublicSourceError("public_parse_failed", "No usable note text or media. " + retry)
 
-    subtitle_url: Optional[str] = None
+    subtitle_url: Optional[str] = _xhs_subtitle(video_obj)
     transcript: Optional[str] = None
     cap_hits = deep_find_dicts(video_obj, lambda d: any(k in d for k in ("srtUrl", "subtitleUrl", "captionUrl")), max_hits=2)
-    if cap_hits:
+    if cap_hits and not subtitle_url:
         subtitle_url = str(cap_hits[0].get("srtUrl") or cap_hits[0].get("subtitleUrl") or cap_hits[0].get("captionUrl") or "") or None
     if include_transcript and subtitle_url:
         with suppress(*OPTIONAL_ERRORS):
@@ -2028,6 +2028,19 @@ def xiaohongshu_post(
         extra=xhs_extra,
     )
     return [item], note, {"backend": "xiaohongshu_mobile_ssr"}
+
+
+def _xhs_subtitle(video_obj: Dict[str, Any]) -> Optional[str]:
+    """The spoken-language caption track. Newer pages keep the track list in a JSON string named mediaV2."""
+    packed = video_obj.get("mediaV2") or (video_obj.get("consumer") or {}).get("mediaV2")
+    if isinstance(packed, str):
+        with suppress(ValueError):
+            packed = json.loads(packed)
+    tracks = ((packed.get("video") or {}).get("subtitles") or {}) if isinstance(packed, dict) else {}
+    found = [(label != "source", not str(row.get("language") or label).lower().startswith("zh"), row["url"])
+             for label, rows in (tracks.items() if isinstance(tracks, dict) else ()) if isinstance(rows, list)
+             for row in rows if isinstance(row, dict) and isinstance(row.get("url"), str)]
+    return min(found)[2] if found else None
 
 
 def xiaohongshu_profile(

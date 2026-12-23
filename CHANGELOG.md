@@ -1,6 +1,31 @@
-# Yichen Research 0.17.0
+# Yichen Research 0.18.0
 
 ## What changed
+
+- **One entry, four parts.** Choose a research task, a source and a tool independently. Six task briefs cover competitors, products, industries, user needs, content and brand mentions. Research methods stay empty until there is one worth reusing.
+- **Save originals.** `save` turns public links into Markdown with images, and video on request. WeChat articles keep headings, tables and code. X Articles keep links and embedded posts. Results you already fetched can be written with `--from-results`. Nothing is overwritten, and every link reports saved, partial, failed or unsupported.
+- **Find projects and podcasts.** `find github` searches public repositories. `find xiaoyuzhou` finds podcast pages after you agree to share the keywords.
+- **Optional companions.** Bookmark exports work as input for `save` and `posts`. A separately installed yichen-asr can transcribe videos without captions. Both stay outside this package.
+- **Grok on request.** X discovery through Grok Consult is off by default and runs only when you ask for it in that search. Research imports candidate links and reads the originals.
+- `review-evidence` checks a structured evidence table offline for gaps, dates and conflicts.
+- Xiaohongshu videos on newer pages now return their caption track as a transcript.
+- Existing collection, quote, budget and recovery commands keep their behavior.
+
+## 中文说明
+
+研究入口分成四块：研究什么、怎么研究、拿什么研究、用什么处理。六类研究任务可以单选或组合，研究方法暂时留空。新增 `save`，把公众号、X 长文和其他公开链接存成 Markdown、图片和视频，已经取到的结果也能直接落盘。新增 `find`，搜 GitHub 仓库和小宇宙。收藏导出和本机转写做成可选配件，不装也能用。Grok 搜 X 默认关闭，本次点名才用。原有取数、询价、预算和订单恢复命令不变。
+
+## Installation
+
+```sh
+npx skills add mcncarl/yichen-research-skill
+```
+
+After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.18.0. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+
+## 0.17.0
+
+### What changed
 
 - **Paid planning speaks the product names.** `plan --goal search_posts` (and `account_posts`, `post`) now plans the matching product instead of reporting it unsupported. Unknown goals fail locally before anything is shared. When the service declines a product, such as LinkedIn account search, you see its reason and the platforms that do support it.
 - **Page billing is visible.** A request shorter than a page still costs a whole page. Plans and quotes now say so. Where the service delivers the whole paid page, results report `delivers_up_to`; otherwise they show `same_price_up_to`, the size you can request at no extra cost.
@@ -11,14 +36,6 @@
 - LinkedIn's default results are labeled as job postings. Account and post links used with the wrong command are rejected before any request. Over-limit trending requests retry at 20 and report `limit_capped`. Login-wall errors say what is missing and where to get it.
 - Comments sorted `popular` follow each platform's own order, not like counts. Includes the Bilibili comment ID and paid image gallery fixes merged after 0.16.0.
 
-## 中文说明
+### 中文说明
 
 付费规划直接认九类能力名，`--goal search_posts` 不再被当成不支持；写错的目标在本地报错、不发请求；服务端拒绝时给出原因和可用平台。不足一页也按整页收费，询价会写明；服务端交付整页时显示 `delivers_up_to`。免费层遵守代理环境变量（只接受 `http://` 代理地址，安全取舍见 SECURITY.md），`YICHEN_RESEARCH_PROXY=off` 让 CLI 自身请求直连。`analyze-comments` 能直接分析自家 `comments` 输出。yt-dlp 识别虚拟环境。doctor 写明抽测范围。LinkedIn 默认结果标为职位，链接类型用错会提前提示，热榜超量自动按 20 条重取，登录墙报错写明缺什么。AnySearch 等外部来源仍须手动开启。官网价格保持不变。
-
-## Installation
-
-```sh
-npx skills add mcncarl/yichen-research-skill
-```
-
-After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.17.0. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.

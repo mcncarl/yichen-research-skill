@@ -44,7 +44,7 @@ _PUBLIC_SOURCE_HOSTS = {
     "redlib.hbubli.cc", "api.anysearch.com", "uapis.cn", "api.search.tinyfish.ai", "api.fetch.tinyfish.ai", "api.carryfeed.com",
     "api.pullpush.io", "www.wikidata.org", "getdaytrends.com", "arctic-shift.photon-reddit.com",
     "api.fxtwitter.com", "trends24.in", "nitter.mie.foundation", "www.tikwm.com", "mastodon.social",
-    "newsnow.busiyi.world", "qnmlgb.tech", "www.googleapis.com", "socialbatchapi.com",
+    "newsnow.busiyi.world", "qnmlgb.tech", "www.googleapis.com", "socialbatchapi.com", "api.github.com",
 }
 
 # Strict outbound domain allowlist for public platforms, official APIs, CDNs, and discovery endpoints.
@@ -586,6 +586,19 @@ def configured_tool(value: str, name: str, runner: CmdRunner) -> str:
     return resolve_binary(value)
 
 
+def tool_environment() -> Dict[str, str]:
+    """The minimal environment every local tool receives. No credentials, only an explicit usable proxy."""
+    allowed = ("HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP")
+    env = {k: os.environ[k] for k in allowed if k in os.environ}
+    env["PATH"] = os.pathsep.join(_tool_dirs()) or os.defpath
+    if proxy_status()["active"]:
+        # Same explicit proxy as the HTTP transport. Malformed or SOCKS values are not passed on.
+        for key, value in _proxy_env().items():
+            if key == "no_proxy" or _proxy_address(value):
+                env[key.upper()] = env[key] = value if key == "no_proxy" else _proxy_address(value) or ""
+    return env
+
+
 def default_cmd_runner(argv: List[str], timeout: float = 25.0) -> Tuple[int, str, str]:
     """Run array argv with a minimal environment. Never echo commands on failure."""
     if not argv or not argv[0] or sensitive_argument(argv[0]):
@@ -604,17 +617,9 @@ def default_cmd_runner(argv: List[str], timeout: float = 25.0) -> Tuple[int, str
             continue
         if sensitive_argument(arg):
             raise ValueError("Refusing private command arguments.")
-    allowed = ("HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP")
-    env = {k: os.environ[k] for k in allowed if k in os.environ}
-    env["PATH"] = os.pathsep.join(_tool_dirs()) or os.defpath
-    if proxy_status()["active"]:
-        # Same explicit proxy as the HTTP transport. Malformed or SOCKS values are not passed on.
-        for key, value in _proxy_env().items():
-            if key == "no_proxy" or _proxy_address(value):
-                env[key.upper()] = env[key] = value if key == "no_proxy" else _proxy_address(value) or ""
     try:
         proc = subprocess.run(
-            [binary, *argv[1:]], env=env, stdin=subprocess.DEVNULL, capture_output=True,
+            [binary, *argv[1:]], env=tool_environment(), stdin=subprocess.DEVNULL, capture_output=True,
             text=True, timeout=timeout, check=False,
         )
     except subprocess.TimeoutExpired:

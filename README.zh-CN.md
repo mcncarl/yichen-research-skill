@@ -69,6 +69,28 @@ yichen-research --tier free --platform-only comments 'https://www.tiktok.com/@cr
 
 命令行的 `--allow-source grok --plan` 只生成本次工具请求。见[宿主调用和候选导入](skills/yichen-research/providers/sources.md#按次使用-grok)。
 
+### 把原文存到本地
+
+> 用 Yichen Research 把这几个链接保存下来，正文存成 Markdown，图片也要。
+
+```sh
+yichen-research save 'https://x.com/gengdaJ/status/2070017127701176534'
+yichen-research save --input-file bookmarks.txt --limit 50
+```
+
+公众号文章保留标题、表格和代码，X 长文保留链接和内嵌帖子。加 `--media all` 再下载视频。先打开结果目录里的 `index.md`，每条链接的状态都在里面。已有文件不会被覆盖。`--preview` 可以离线查看每条链接会联系谁。已经取到的结果用 `save --from-results` 落盘，不重复请求。
+
+抖音视频、播客和语音转写需要[可选配件](skills/yichen-research/references/saving.md#可选配件)，不装也不影响其他功能。
+
+### 搜 GitHub 项目和小宇宙
+
+```sh
+yichen-research find github "agent memory language:python" --sort stars
+yichen-research find xiaoyuzhou "AI 创业" --allow-source anysearch
+```
+
+GitHub 走匿名查询。小宇宙会把关键词发给 AnySearch，先确认同意。
+
 ### 验证安装
 
 > 使用 yichen-research，用包内的 `scripts/run.py` 分别运行 `--version` 和 `matrix --platform tiktok --format markdown`，告诉我版本和 TikTok 支持的操作。全程离线。
@@ -105,7 +127,7 @@ python3 -IB skills/yichen-research/scripts/run.py --version
 
 ## 免费结果与按需补查
 
-0.17.0 的 Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
+0.18.0 的 Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps

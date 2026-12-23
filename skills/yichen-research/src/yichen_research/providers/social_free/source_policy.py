@@ -32,6 +32,7 @@ SOURCES = {
     "trends24.in": ("trends24", "chart", "fallback", "review"),
     "qnmlgb.tech": ("wechat-curated", "chart", "automatic", "review"),
     "getdaytrends.com": ("getdaytrends", "chart", "special_board", "review"),
+    "api.github.com": ("github", "repository keywords", "find_command", "public metadata, repository licence applies"),
 }
 OPT_IN = tuple(row[0] for row in SOURCES.values() if row[2] == "opt_in") + ("grok",)
 _CURRENT = ContextVar("research_source_policy", default=None)
@@ -41,6 +42,8 @@ def catalog():
     rows = [dict(host=h, source=n, sends=f, activation=a, use=u)
             for h, (n, f, a, u) in SOURCES.items()]
     return dict(auxiliary_http=rows, optional_cli=["yt-dlp"],
+                optional_skills=[dict(skill="yichen-asr", activation="save --transcribe whisper|stepfun",
+                                      sends="nothing with whisper. stepfun uploads the audio with your own paid key")],
                 optional_mcp=[dict(source="grok", tool="search_x_with_grok", activation="opt_in",
                                    sends="public X keyword, time window and limit to xAI via Grok Consult",
                                    use="per request, user account quota, noncommercial, URL leads only")],

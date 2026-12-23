@@ -7,15 +7,27 @@
 | 研究任务 | 约定要回答的问题、范围与交付。现有六种任务可以组合。 | `tasks/`，例如[竞品分析](../skills/yichen-research/tasks/competitor-analysis.md) |
 | 研究方法 | 预留给未来可复用的研究做法。当前为空，不提供默认方法，也不自动加载。 | `methods/` |
 | 数据来源 | 公开网页、获准的本地或历史资料、社媒平台与可选的 SocialBatchAPI。 | [providers/sources.md](../skills/yichen-research/providers/sources.md) |
-| 分析工具 | 根据输入按需汇总、清点评论或复核证据表。 | [analysis/tools.md](../skills/yichen-research/analysis/tools.md) |
+| 分析与处理工具 | 根据输入按需汇总、清点评论、复核证据表，或把原文存到本地。 | [analysis/tools.md](../skills/yichen-research/analysis/tools.md) · [保存指南](../skills/yichen-research/references/saving.md) |
 
 任务仅描述问题和交付。报告样式放在 `templates/`，证据规范和社媒命令手册放在 `references/`。两者均不决定研究方法。Git 不保存空目录，构建包及运行 `--sync-skill` 时创建空的 `methods/`。直接从 Git 安装时缺少此目录也能使用全部现有能力。
 
 以上目录供 Agent 按需阅读。运行时代码继续由仓库的 `src/yichen_research/` 维护，取数适配器在 `providers/`，分析实现沿用 `core/state.py`、`comment_evidence.py` 和 `evidence.py`。命令行 `plan` 用于社媒任务询价。离线分析不需要联网或访问订单。
 
+## 装进本体，还是做成配件
+
+不用登录、不装浏览器、只靠标准库就能完成的能力放进本包。需要登录、浏览器、大模型或用户付费密钥的能力做成单独安装的配件，本包只约定怎么交接，缺少配件时其他功能照常运行。这样一条命令就能装好，安装前要审查的代码也更少。
+
+| 能力 | 位置 | 约定 |
+| --- | --- | --- |
+| 保存原文 | `archive/` | 公众号和 X 长文有专用解析，其余平台复用 `posts` 的读取。只写新目录，媒体只从平台自己的域名下载。 |
+| GitHub、小宇宙检索 | `find.py` | 不进入 16 × 9 矩阵，不产生询价，也不能触发付费。 |
+| 语音转写 | 配件 yichen-asr | 用户点名引擎时才启动。本机引擎拿不到密钥，付费引擎只拿到自己的密钥。 |
+| 收藏导出 | 配件 yichen-bookmarks-export | 只接收链接文件，不接触登录态。 |
+| Grok 搜 X | 配件 yichen-grok-consult | 用户本次点名才用，只接收候选链接。 |
+
 ## 社媒层架构约定
 
-这份约定适用于 0.17.0。社媒是当前已接入的业务域。新增渠道可以独立迭代。改变产品含义、下单前提、回执兼容性或交付状态之前，需要重新审查并验证已有调用方。
+这份约定适用于 0.18.0。社媒是当前已接入的业务域。新增渠道可以独立迭代。改变产品含义、下单前提、回执兼容性或交付状态之前，需要重新审查并验证已有调用方。
 
 | 边界 | 固定约定 | 可独立演进 |
 | --- | --- | --- |

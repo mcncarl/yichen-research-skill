@@ -70,6 +70,26 @@ Off by default. “Search X” uses the usual sources. Only ask a compatible MCP
 
 `--allow-source grok --plan` prepares a single tool request offline. The host invokes the plugin, then passes its structured result to the same query with `--allow-source grok --candidates -`. A missing plugin or exhausted quota never triggers a paid request. See the [handoff steps](skills/yichen-research/providers/sources.md#按次使用-grok).
 
+### Save originals as local files
+
+Turn public links into Markdown with their images. Add `--media all` for video. WeChat articles keep headings, tables and code. X Articles keep links and embedded posts. Every link gets a clear status, and existing files are never overwritten.
+
+```sh
+yichen-research save 'https://x.com/gengdaJ/status/2070017127701176534'
+yichen-research save --input-file bookmarks.txt --limit 50
+```
+
+Use `--preview` to see the route and recipients of each link offline. `save --from-results` writes results you already fetched without requesting them again. Douyin video, podcasts and speech recognition need [optional companion Skills](skills/yichen-research/references/saving.md) (guide in Chinese).
+
+### Find GitHub projects and podcasts
+
+```sh
+yichen-research find github "agent memory language:python" --sort stars
+yichen-research find xiaoyuzhou "AI 创业" --allow-source anysearch
+```
+
+GitHub search is anonymous. Podcast search sends the keywords to AnySearch, so agree to that first.
+
 ### Verify the installation
 
 > Use yichen-research. Run the bundled `scripts/run.py` with `--version`, then with `matrix --platform tiktok --format markdown`. Show me the version and available TikTok operations. Stay offline.
@@ -106,7 +126,7 @@ Replace `yichen-research` in the examples below with `python3 -IB skills/yichen-
 
 ## Free results and optional supplements
 
-The 0.17.0 Skill bundles a CLI. Public reads work without a SocialBatchAPI account. Agents deliver the results first and can mention the metered service and eligible new-account trial once per task. Ask for free sources only to skip the offer.
+The 0.18.0 Skill bundles a CLI. Public reads work without a SocialBatchAPI account. Agents deliver the results first and can mention the metered service and eligible new-account trial once per task. Ask for free sources only to skip the offer.
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps
