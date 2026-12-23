@@ -1,0 +1,50 @@
+{
+  "decision": "虚构选型，要求同一批提交 100 页，并能找到每个失败页",
+  "as_of": "2025-05-31",
+  "subjects": ["甲", "乙"],
+  "criteria": ["单批至少 100 页", "按页查看失败"],
+  "evidence": [
+    {
+      "subject": "甲", "criterion": "单批至少 100 页",
+      "finding": "上限 100 页", "relation": "supports",
+      "source": "A", "locator": "第 2 节", "source_group": "甲文档",
+      "excerpt": "单批最多100页，失败仅返回整单状态", "checked": true,
+      "published_at": "2025-04-01", "event_date": "2025-04-01"
+    },
+    {
+      "subject": "甲", "criterion": "按页查看失败",
+      "finding": "只返回整单状态", "relation": "contradicts",
+      "source": "A", "locator": "第 2 节", "source_group": "甲文档",
+      "excerpt": "单批最多100页，失败仅返回整单状态", "checked": true,
+      "published_at": "2025-04-01", "event_date": "2025-04-01"
+    },
+    {
+      "subject": "甲", "criterion": "按页查看失败",
+      "finding": "客服声称可以查看逐页失败记录", "relation": "supports",
+      "source": "B", "locator": "客服答复原话", "source_group": "甲客服",
+      "excerpt": "已提供逐页失败记录", "checked": true,
+      "published_at": "2025-05-20", "event_date": "2025-05-20"
+    },
+    {
+      "subject": "乙", "criterion": "单批至少 100 页",
+      "finding": "上限 50 页", "relation": "contradicts",
+      "source": "C", "locator": "第 4 节", "source_group": "乙文档",
+      "excerpt": "每批最多50页，任务详情含失败页地址", "checked": true,
+      "published_at": "2025-05-01", "event_date": "2025-05-01"
+    },
+    {
+      "subject": "乙", "criterion": "按页查看失败",
+      "finding": "任务详情列出了失败页地址", "relation": "supports",
+      "source": "C", "locator": "第 4 节", "source_group": "乙文档",
+      "excerpt": "每批最多50页，任务详情含失败页地址", "checked": true,
+      "published_at": "2025-05-01", "event_date": "2025-05-01"
+    },
+    {
+      "subject": "乙", "criterion": "单批至少 100 页",
+      "finding": "上限增至 200 页", "relation": "supports",
+      "source": "D", "locator": "更新公告", "source_group": "乙更新",
+      "excerpt": "单批增至200页", "checked": true,
+      "published_at": "2025-06-02", "event_date": "2025-06-02"
+    }
+  ]
+}

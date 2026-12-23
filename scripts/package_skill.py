@@ -22,7 +22,13 @@ PACKAGES = (
 def bundle_files() -> Dict[Path, Path]:
     files = {Path("LICENSE"): ROOT / "LICENSE"}
     for rel in ("SKILL.md", "scripts/run.py", "references/agent-data-spec.md",
-                "references/provider-contract.md", "references/access-guide.md"):
+                "references/provider-contract.md", "references/access-guide.md",
+                "references/social-data.md", "references/evidence.md",
+                "methods/competitor-analysis.md", "methods/product-research.md",
+                "methods/industry-research.md", "methods/user-research.md",
+                "methods/content-analysis.md", "methods/brand-monitoring.md",
+                "templates/competitor-report.md", "templates/product-report.md",
+                "templates/industry-report.md"):
         files[Path(rel)] = SKILL / rel
     for package in PACKAGES:
         directory = RUNTIME / package

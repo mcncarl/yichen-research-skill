@@ -2,9 +2,19 @@
 
 [English](README.md) · [skills.sh](https://www.skills.sh/mcncarl/yichen-research-skill/yichen-research) · [真实案例](https://socialbatchapi.com/zh/guides/tiktok-comment-report) · [SocialBatchAPI 使用指南](https://socialbatchapi.com/zh/docs/skill)
 
-**把社媒帖子和评论整理成一份能查到原文的报告。** 给 Claude Code 或 Codex 一个问题、一批受支持社媒平台的公开链接，或一份 CSV。Yichen Research 支持小红书、抖音、公众号、TikTok、YouTube、Reddit 等 16 个平台。
+**用一个研究入口比较竞品、看懂产品和行业、分析用户、内容与品牌讨论。** 从需要做的决定出发，可以只用现有资料，也可以让 Agent 核对公开网页。需要社媒样本时，内置命令行支持 16 个平台。
+
+| 想回答的问题 | 按需读取 |
+| --- | --- |
+| 哪个方案能满足我的限制，什么情况会改变选择？ | [竞品分析](skills/yichen-research/methods/competitor-analysis.md) |
+| 产品怎样演变，行业哪些变化值得跟进？ | [产品深研](skills/yichen-research/methods/product-research.md) · [行业横纵](skills/yichen-research/methods/industry-research.md) |
+| 谁在遇到困难，哪些内容有效，品牌讨论有什么变化？ | [用户需求](skills/yichen-research/methods/user-research.md) · [内容与账号](skills/yichen-research/methods/content-analysis.md) · [品牌舆情](skills/yichen-research/methods/brand-monitoring.md) |
+
+网页由 Agent 自带搜索读取。离线任务只处理指定材料。[检查证据表](skills/yichen-research/references/evidence.md)可以找出缺项、时间越界、冲突和需回读的数字，判断仍需对照原文。已有社媒取数、询价和恢复入口见[操作手册](skills/yichen-research/references/social-data.md)。
 
 [安全说明与审核状态](SECURITY.md) · [版本更新](CHANGELOG.md)
+
+[查看虚构竞品选型案例和可复核的证据表](examples/competitor-review.zh-CN.md)
 
 ## 安装 Skill
 

@@ -225,7 +225,7 @@ class _Tier(argparse.Action):
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="yichen-research",
-        description="Multi-platform social media research CLI for AI Agents (16 platforms, free-first).",
+        description="Offline evidence review and free-first social research for AI agents (16 platforms).",
     )
     parser.add_argument("--version", action="version", version="%(prog)s " + __version__)
     parser.add_argument("--provider", default="social", help="Provider ID or domain (default: social)")
@@ -262,6 +262,10 @@ def build_parser() -> argparse.ArgumentParser:
                            help="Free tier only. Show attempted routes, results and rate limits")
 
     sub = parser.add_subparsers(dest="command", required=True)
+    p_review = sub.add_parser("review-evidence", help="Offline. Flag gaps and conflicts in a research ledger")
+    p_review.add_argument("file", help="Evidence JSON file or - for stdin")
+    p_review.add_argument("--commercial", action="store_true", default=argparse.SUPPRESS,
+                          help="Reject restricted evidence")
     p_proof = sub.add_parser("analyze-comments",
                              help="Offline. Deduplicate and cite detailed comment exports from any platform")
     p_proof.add_argument("--commercial", action="store_true", default=argparse.SUPPRESS,
@@ -627,6 +631,12 @@ def _run(argv: Optional[List[str]] = None) -> int:
             raise ValueError("Limit must be positive and offset non-negative.")
         if getattr(args, "max_credits", None) is not None and args.max_credits < 0:
             raise ValueError("Credit ceiling must be non-negative.")
+        if args.command == "review-evidence":
+            from . import evidence
+            if as_md:
+                raise ValueError("review-evidence returns JSON only.")
+            _emit(evidence.run(args))
+            return 0
         if args.command == "analyze-comments":
             code, result = comment_evidence.run(args)
             _emit(result)

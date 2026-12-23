@@ -9,7 +9,7 @@ Development paths such as `_template/` and `scripts/test_offline.py` refer to th
 | Domain | Status | Provider ID | Notes |
 | --- | --- | --- | --- |
 | `social` | **Active** | `social_tiered` | 16-platform free-first social media research (`social_free` -> `social_official` -> `social_sba`) |
-| `web` | Planned | — | Public web search and clean document extraction |
+| `web` | Host capability | — | The agent uses its own public web search. No web provider is registered in this CLI. |
 | `ecommerce` | Planned | — | Marketplace product, price, and review signals |
 | `seo` | Planned | — | SERP rankings, keyword volumes, and domain intel |
 | `ad_library` | Planned | — | Public ad creatives and sponsorship disclosures |
