@@ -1,17 +1,13 @@
-# Yichen Research 0.19.0 · Unreleased · 未发布
-
-- Research keeps the 16 social platforms, post and article reading, evidence analysis and optional SocialBatchAPI access. Use `posts --input-file` to read a list of links. To save files, pass the list to the standalone Content Archive with `archive.py save --from LINKS.txt`. The built-in `save` and `find` commands have been removed.
-- Research 本体保留 16 平台查询、正文读取、分析和 SocialBatchAPI。移除内置归档和 GitHub、小宇宙搜索。内容归档、收藏导出、语音转写、Grok 搜 X 均为[可选配件](skills/yichen-research/references/companions.md)，商用须另获书面授权。
-
-# Yichen Research 0.18.2
+# Yichen Research 0.19.1
 
 ## What changed
 
-- **Trial credits are described without naming a login.** The Skill used to say that new accounts get trial credits by signing in with Google. SocialBatchAPI now offers them through more sign-in options, so the Skill only says that eligible new accounts get them. The live quote still shows the current amount.
+- **A fuller introduction.** The README now says in plain sentences what the Skill does, what you give it, what you get back and when it costs money.
+- **Content topics and investment research are part of the trigger description.** For a company or an investment, the Skill compares what users say with published financial reports and announcements. It gathers public information and gives no buy or sell advice.
 
 ## 中文说明
 
-原来的提示写着「通过 Google 登录可获免费试用积分」。SocialBatchAPI 现在有更多登录和注册方式都送，所以改成只说「符合条件的新账号可获免费试用积分」，具体数额仍以询价结果为准。
+README 开头改成完整介绍，说明它能做什么、要给它什么、最后拿到什么、什么时候要花钱。触发说明补上找选题和投资研究。研究一家公司时，把用户口碑和公开的财报、公告对照着看，只整理公开信息，不给买卖建议。
 
 ## Installation
 
@@ -19,7 +15,22 @@
 npx skills add mcncarl/yichen-research-skill
 ```
 
-After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.18.2. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.19.1. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+
+## 0.19.0
+
+- Research keeps the 16 social platforms, post and article reading, evidence analysis and optional SocialBatchAPI access. Use `posts --input-file` to read a list of links. To save files, pass the list to the standalone Content Archive with `archive.py save --from LINKS.txt`. The built-in `save` and `find` commands have been removed.
+- Research 本体保留 16 平台查询、正文读取、分析和 SocialBatchAPI。移除内置归档和 GitHub、小宇宙搜索。内容归档、收藏导出、语音转写、Grok 搜 X 均为[可选配件](skills/yichen-research/references/companions.md)，商用须另获书面授权。
+
+## 0.18.2
+
+### What changed
+
+- **Trial credits are described without naming a login.** The Skill used to say that new accounts get trial credits by signing in with Google. SocialBatchAPI now offers them through more sign-in options, so the Skill only says that eligible new accounts get them. The live quote still shows the current amount.
+
+### 中文说明
+
+原来的提示写着「通过 Google 登录可获免费试用积分」。SocialBatchAPI 现在有更多登录和注册方式都送，所以改成只说「符合条件的新账号可获免费试用积分」，具体数额仍以询价结果为准。
 
 ## 0.18.1
 

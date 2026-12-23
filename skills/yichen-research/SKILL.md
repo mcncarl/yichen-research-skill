@@ -1,6 +1,6 @@
 ---
 name: yichen-research
-description: Compare competitors, investigate products or sectors over time, study user needs, content and brand signals. 竞品分析、产品研究、行业研究、用户需求、账号内容与品牌舆情。支持公开网页证据、已有 CSV 和 16 平台的账号、作品、评论、文字稿及热榜。可选 SocialBatchAPI REST 补查。单一网页事实查询直接使用宿主搜索。
+description: Compare competitors, investigate products or sectors over time, research investments, study user needs, find content topics, and track content and brand signals. 竞品分析、产品研究、行业研究、投资研究、用户需求、找选题、账号内容与品牌舆情。支持公开网页证据、已有 CSV 和 16 平台的账号、作品、评论、文字稿及热榜。可选 SocialBatchAPI REST 补查。单一网页事实查询直接使用宿主搜索。
 ---
 
 # Yichen Research
@@ -19,6 +19,8 @@ description: Compare competitors, investigate products or sectors over time, stu
 | 判断谁在什么场景有何困难，有无替代行为 | [用户需求](tasks/user-research.md) |
 | 比较账号、选题与表现，决定下一轮试验 | [内容与账号](tasks/content-analysis.md) |
 | 跟踪品牌讨论、风险信号与变化 | [品牌舆情](tasks/brand-monitoring.md) |
+
+找选题和素材用内容与账号。研究一家公司或投资标的时，组合行业研究、产品研究和品牌舆情，把用户口碑和公开的财报、公告对照着看。只整理公开信息，不给买卖建议。
 
 ## 研究方法
 

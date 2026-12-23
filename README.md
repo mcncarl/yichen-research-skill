@@ -2,15 +2,17 @@
 
 [简体中文](README.zh-CN.md) · [skills.sh](https://www.skills.sh/mcncarl/yichen-research-skill/yichen-research) · [Sample report](https://socialbatchapi.com/guides/tiktok-comment-report) · [SocialBatchAPI](https://socialbatchapi.com/docs/skill)
 
-**Compare alternatives, investigate products and markets, or study users, content and brand mentions.** Start with the decision and the available evidence. Use supplied material offline, the host agent's web search for public sources, or the bundled CLI for social data across 16 platforms.
+Yichen Research is an open-source research Skill for Claude Code, Codex and other AI agents.
 
-| Question | Research task |
-| --- | --- |
-| Which alternative meets my constraints? | [Competitor analysis](skills/yichen-research/tasks/competitor-analysis.md) |
-| What changed and who benefits? | [Product research](skills/yichen-research/tasks/product-research.md) · [Industry research](skills/yichen-research/tasks/industry-research.md) |
-| What problems, content patterns or reputation risks recur? | [User needs](skills/yichen-research/tasks/user-research.md) · [Content](skills/yichen-research/tasks/content-analysis.md) · [Brand monitoring](skills/yichen-research/tasks/brand-monitoring.md) |
+Ask an agent to research something and it will mostly search the web. You get product pages, press releases and reviews someone else wrote. What buyers and users say is usually in posts and comments on TikTok, Reddit, Xiaohongshu, Douyin and WeChat, and an agent has a hard time reaching those on its own.
 
-The task briefs are in Chinese. No research methods are bundled yet. Choose [sources](skills/yichen-research/providers/sources.md) and [analysis tools](skills/yichen-research/analysis/tools.md) independently. Deliver the answer in the user's language. The optional [offline evidence check](skills/yichen-research/references/evidence.md) flags gaps, conflicting records, dates and numerical discrepancies for human review. See the [social data guide](skills/yichen-research/references/social-data.md) for source access, pricing and order recovery.
+Yichen Research works with 16 social platforms. Give it a topic, a brand, a company or an account. It finds real posts and comments, looks up market data such as competitor prices, financial reports and industry reports, and writes up a research report. The main findings link to the original posts, so you can go back and read what people said in their own words.
+
+You can use it to look for business opportunities, research an investment, get the background on a product or see how people feel about a brand. Say you want to build a product. Start with what users complain about in the existing ones and what each one costs. Or say you're thinking about investing in a company. See whether people are getting happier or unhappier with its products, then check that against its financial reports. It gathers public information, and the investment decision is still yours. Creators can also use it to find topics and material.
+
+It tries free sources first. When those can't get what you need, or you need a lot at once, you can pay for the data through SocialBatchAPI. It tells you the cost before you pay.
+
+The repository has briefs for six kinds of research: [competitors](skills/yichen-research/tasks/competitor-analysis.md), [products](skills/yichen-research/tasks/product-research.md), [industries](skills/yichen-research/tasks/industry-research.md), [user needs](skills/yichen-research/tasks/user-research.md), [content and accounts](skills/yichen-research/tasks/content-analysis.md) and [brand monitoring](skills/yichen-research/tasks/brand-monitoring.md). The task briefs are in Chinese. No research methods are bundled yet. Choose [sources](skills/yichen-research/providers/sources.md) and [analysis tools](skills/yichen-research/analysis/tools.md) independently. Deliver the answer in the user's language. The optional [offline evidence check](skills/yichen-research/references/evidence.md) flags gaps, conflicting records, dates and numerical discrepancies for human review. See the [social data guide](skills/yichen-research/references/social-data.md) for source access, pricing and order recovery.
 
 [Security and audit status](SECURITY.md) · [Release notes](CHANGELOG.md)
 
@@ -119,7 +121,7 @@ Replace `yichen-research` in the examples below with `python3 -IB skills/yichen-
 
 ## Free results and optional supplements
 
-The 0.19.0 candidate bundles a CLI. Public reads work without a SocialBatchAPI account. Agents deliver the results first and can mention the metered service and eligible new-account trial once per task. Ask for free sources only to skip the offer.
+The 0.19.1 Skill bundles a CLI. Public reads work without a SocialBatchAPI account. Agents deliver the results first and can mention the metered service and eligible new-account trial once per task. Ask for free sources only to skip the offer.
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps

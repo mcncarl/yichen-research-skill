@@ -1,6 +1,6 @@
-# Yichen Research 0.19.0 本地候选版（基于 0.18.2）
+# Yichen Research 0.19.1
 
-- 本地分支 `local/research-core-1223`，未发布。与合集的 `local/research-accessories-1223` 配套核验，不替换正式安装。
+- 0.19.0 移走内置归档和 GitHub、小宇宙搜索，0.19.1 换了 README 开头并补上选题、投资研究的触发说明。都在公开 main，没有建标签和 Release。配件在 yichen-skills 仓库，一起核验。
 - 研究任务、方法、来源和分析工具分开，见 [架构说明](docs/architecture.md)。保留 16 平台 × 9 项操作和 MIT 许可。
 - `posts` 读取作品正文，`posts --input-file` 可按授权读清单。归档、收藏导出、ASR、Grok 分开安装，见[配件说明](skills/yichen-research/references/companions.md)。四项商用均需书面授权。
 - 归档配件处理公开链接。移除核心本地保存、仓库搜索和播客搜索，保留旧资料库的只读入口。

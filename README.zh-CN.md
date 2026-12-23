@@ -2,13 +2,17 @@
 
 [English](README.md) · [skills.sh](https://www.skills.sh/mcncarl/yichen-research-skill/yichen-research) · [真实案例](https://socialbatchapi.com/zh/guides/tiktok-comment-report) · [SocialBatchAPI 使用指南](https://socialbatchapi.com/zh/docs/skill)
 
-**用一个研究入口比较竞品、看懂产品和行业、分析用户、内容与品牌讨论。** 从需要做的决定出发，可以只用现有资料，也可以让 Agent 核对公开网页。需要社媒样本时，内置命令行支持 16 个平台。
+Yichen Research 是一个开源的调研 Skill，装在 Claude Code、Codex 这类 AI 工具里用。
 
-| 想回答的问题 | 研究任务 |
-| --- | --- |
-| 哪个方案能满足我的限制，什么情况会改变选择？ | [竞品分析](skills/yichen-research/tasks/competitor-analysis.md) |
-| 产品怎样演变，行业哪些变化值得跟进？ | [产品研究](skills/yichen-research/tasks/product-research.md) · [行业研究](skills/yichen-research/tasks/industry-research.md) |
-| 谁在遇到困难，哪些内容有效，品牌讨论有什么变化？ | [用户需求](skills/yichen-research/tasks/user-research.md) · [内容与账号](skills/yichen-research/tasks/content-analysis.md) · [品牌舆情](skills/yichen-research/tasks/brand-monitoring.md) |
+平时让 AI 做调研，它基本就是搜网页，搜回来的多半是官网介绍、新闻稿和别人写好的测评。买过、用过的人到底怎么说，大多在小红书、抖音、公众号、TikTok、Reddit 的帖子和评论里，这些内容 AI 自己很难看到。
+
+Yichen Research 接了国内外 16 个社媒平台。你给它一个话题、品牌、公司或者账号，它会去这些平台上把真实的帖子和评论找出来，再查竞品价格、公司财报、行业报告这些市场数据，最后写成一份调研报告。重要的结论都带原文链接，你可以点回去看别人的原话。
+
+不管是找商业机会、做投资研究、了解一个产品的背景，还是看一个品牌的舆情，都能用它。比如你想做一款产品，可以先看看用户对现有的几款都在抱怨什么，各家又卖多少钱。又或者你在看一家公司值不值得投，可以看看它的产品口碑是在变好还是变差，然后跟财报对一对。它只负责把公开信息整理出来，投不投还是你自己定。做内容的人也可以拿它找选题和素材。
+
+能免费查的，它会先免费查。免费查不到，或者一次要查很多条的时候，再用 SocialBatchAPI 按量付费，付费之前会先告诉你要花多少钱。
+
+仓库里有六类研究任务的说明：[竞品分析](skills/yichen-research/tasks/competitor-analysis.md)、[产品研究](skills/yichen-research/tasks/product-research.md)、[行业研究](skills/yichen-research/tasks/industry-research.md)、[用户需求](skills/yichen-research/tasks/user-research.md)、[内容与账号](skills/yichen-research/tasks/content-analysis.md)和[品牌舆情](skills/yichen-research/tasks/brand-monitoring.md)。
 
 任务按需要选择或组合。研究方法暂时留空。按权限选择[数据来源](skills/yichen-research/providers/sources.md)和[分析工具](skills/yichen-research/analysis/tools.md)。公开网页由 Agent 自带搜索读取。离线任务只处理指定材料。[检查证据表](skills/yichen-research/references/evidence.md)可以找出缺项、时间越界、冲突和需回读的数字，判断仍需对照原文。已有社媒取数、询价和恢复入口见[操作手册](skills/yichen-research/references/social-data.md)。
 
@@ -118,7 +122,7 @@ python3 -IB skills/yichen-research/scripts/run.py --version
 
 ## 免费结果与按需补查
 
-0.19.0 候选版 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
+0.19.1 的 Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps
