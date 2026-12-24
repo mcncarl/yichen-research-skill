@@ -23,16 +23,21 @@ def free_state_path() -> Path:
     return (Path(root).expanduser() if root else Path.home() / ".cache" / "yichen-research") / "free-v1"
 
 
+# Anonymous quotas reset daily, so a wait of many hours is real. Longer than a day is a broken header.
+_MAX_RETRY_AFTER = 86400
+
+
 def retry_after(headers: Dict[str, str], *, now: Optional[float] = None) -> Optional[int]:
     """HTTP date and delay-seconds. Only fall back to the default for an unusable header."""
     value = next((str(v).strip() for k, v in headers.items() if k.lower() == "retry-after"), "")
     if value.isascii() and value.isdecimal() and len(value) <= 10:
-        return min(int(value), 3600)
+        return min(int(value), _MAX_RETRY_AFTER)
     if value and len(value) <= 128:
         try:
             dt = parsedate_to_datetime(value)
             if dt.tzinfo is not None:
-                return min(3600, max(0, math.ceil(dt.timestamp() - (time.time() if now is None else now))))
+                wait = math.ceil(dt.timestamp() - (time.time() if now is None else now))
+                return min(max(0, wait), _MAX_RETRY_AFTER)
         except (TypeError, ValueError, OverflowError, OSError):
             pass
     return None

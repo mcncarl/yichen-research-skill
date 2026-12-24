@@ -1,6 +1,7 @@
 """Regression evidence for purpose, outbound destinations, and attribution."""
 import io
 import json
+import tempfile
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
 from unittest.mock import Mock, patch
@@ -127,8 +128,11 @@ class UsePolicyTest(unittest.TestCase):
         data = {"items": [{"platform": "x", "item_type":"post", "text":"sample",
                            "extra":{"reference_source":"old"}}]}
         output = io.StringIO()
-        with patch.object(Path, "read_text", return_value=json.dumps(data)), redirect_stdout(output), redirect_stderr(io.StringIO()):
-            result = cli.main(["--commercial", "aggregate", "example.json"])
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(output), redirect_stderr(io.StringIO()):
+            path = Path(folder) / "example.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            result = cli.main(["--commercial", "aggregate", str(path)])
+        self.assertIn("Restricted evidence is excluded", output.getvalue())
         self.assertNotEqual(result, 0)
         self.assertNotIn("sample", output.getvalue())
 
@@ -166,10 +170,15 @@ class UsePolicyTest(unittest.TestCase):
                  billing={"charged_credits":1, "batch_lookup":True}),
             dict(batch_id="receipt", action="post", supplement_plan=plan,
                  supplement_inputs=[1], extra={"usage_restricted": True})]
-        argv = ["merge-gaps", "free", "paid", "--original-supplement", "receipt"]
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        paths = [Path(folder.name) / name for name in ("free.json", "paid.json", "receipt.json")]
+        for path, doc in zip(paths, saved):
+            path.write_text(json.dumps(doc), encoding="utf-8")
+        argv = ["merge-gaps", str(paths[0]), str(paths[1]), "--original-supplement", str(paths[2])]
         for flag in ([], ["--commercial"]):
             stream = io.StringIO()
-            with patch.object(Path, "read_text", side_effect=list(map(json.dumps,saved))), redirect_stdout(stream):
+            with redirect_stdout(stream):
                 code = cli.main(argv + flag)
             if flag:
                 self.assertNotEqual(code, 0)

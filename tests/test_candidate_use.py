@@ -1,5 +1,6 @@
 """Usage restrictions survive untrusted candidate imports and subsequent public reads."""
 import json
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -45,12 +46,15 @@ class CandidateUse(unittest.TestCase):
                 self.assertEqual(len(json.loads(saved)["items"]), 1)
                 self.assertNotIn("old-index", saved)
                 self.assertNotIn("legacy.invalid", saved)
-                with patch.object(Path, "read_text", return_value=saved), redirect_stdout(StringIO()) as report, \
+                with tempfile.TemporaryDirectory() as folder, redirect_stdout(StringIO()) as report, \
                         redirect_stderr(StringIO()):
-                    status = cli.main(["aggregate", "saved.json", "--commercial"])
+                    path = Path(folder) / "saved.json"
+                    path.write_text(saved, encoding="utf-8")
+                    status = cli.main(["aggregate", str(path), "--commercial"])
                 self.assertEqual(status, 2 if marker else 0)
                 if marker:
                     self.assertNotIn("Sample result", report.getvalue())
+                    self.assertIn("Restricted evidence is excluded", report.getvalue())
 
     def test_direct_duplicates_union_restrictions_before_limit(self):
         for first, second in (("Sample", "Other"), ("Other", "Sample"), ("Sample", "Sample")):

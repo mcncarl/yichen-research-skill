@@ -182,8 +182,11 @@ def aggregate_for_agent(
         if lk >= 0:
             likes_vals.append(lk)
 
-    median_views = int(statistics.median(views_vals)) if views_vals else None
-    median_likes = int(statistics.median(likes_vals)) if likes_vals else None
+    # median_low and median_high never average through a float, which overflows on absurd saved numbers.
+    def median(values: List[int]) -> Optional[int]:
+        return (statistics.median_low(values) + statistics.median_high(values)) // 2 if values else None
+
+    median_views, median_likes = median(views_vals), median(likes_vals)
 
     ranked = sorted(deduped, key=_engagement, reverse=True)
 
@@ -192,11 +195,9 @@ def aggregate_for_agent(
     for it in ranked[:top_n]:
         metrics = _report_metrics(it)
         _, views = _engagement(it)
-        outlier_ratio = (
-            round(views / median_views, 2)
-            if views >= 0 and median_views and median_views > 0
-            else None
-        )
+        outlier_ratio = None
+        if views >= 0 and median_views and median_views > 0:
+            outlier_ratio = round(views / median_views, 2) if views <= median_views * 10**15 else 1e15
         entry: Dict[str, Any] = {
             "platform": it.platform,
             "item_type": it.item_type,

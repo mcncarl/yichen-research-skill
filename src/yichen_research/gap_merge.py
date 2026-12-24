@@ -75,7 +75,7 @@ def merge_gaps(free, supplement, *, commercial=False):
     """Match a completed supplement to the selected public inputs, preserving the first evidence."""
     for doc in (free, supplement):
         if (not isinstance(doc, dict) or not isinstance(doc.get("items"), list)
-                or doc.get("count") != len(doc["items"])
+                or type(doc.get("count")) is not int or doc["count"] != len(doc["items"])
                 or not all(isinstance(i, dict) and isinstance(i.get("platform"), str)
                            and isinstance(i.get("item_type"), str) for i in doc["items"])):
             raise ValueError("Supply the original JSON results, without aggregating or editing them.")
@@ -151,4 +151,5 @@ def merge_gaps(free, supplement, *, commercial=False):
                 duplicates=repeats, billing=bill, batch_id=supplement["batch_id"],
                 supplement_inputs=supplement["supplement_inputs"], review_required=True,
                 product_gaps=_remaining_gaps(follow, supplement),
-                manual=follow.get("manual", []), sources=sources)
+                manual=follow.get("manual") if isinstance(follow.get("manual"), list) else [],
+                sources=sources)
