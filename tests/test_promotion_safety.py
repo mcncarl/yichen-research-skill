@@ -170,8 +170,9 @@ class Promotion(unittest.TestCase):
 
     def test_published_examples_and_skill_match_billing_rules(self):
         root = Path(__file__).resolve().parents[1]
-        for path in ("README.md", "README.zh-CN.md", "skills/yichen-research/SKILL.md"):
-            doc = (root / path).read_text(encoding="utf-8")
+        # The introduction links to the manual, so each language is read as one text.
+        for path in ("README.md docs/cli.md", "README.zh-CN.md docs/cli.zh-CN.md", "skills/yichen-research/SKILL.md"):
+            doc = "\n".join((root / name).read_text(encoding="utf-8") for name in path.split())
             self.assertNotRegex(doc, r"--max-credits +[0-9]|没有对应付费路径|保留默认额度")
             for term in ("needs_transcript_budget", "--accept-tinyfish-charges", "--plan",
                          "--platform-only comments", "matrix --live --rates"):

@@ -29,7 +29,8 @@ class DataBundleTests(unittest.TestCase):
                                     str(source))
             guide = (target / "SKILL.md").read_text(encoding="utf-8")
             parser = build_parser()
-            docs = [*target.rglob("*.md"), root / "README.md", root / "README.zh-CN.md"]
+            docs = [*target.rglob("*.md"), root / "README.md", root / "README.zh-CN.md",
+                    root / "docs/cli.md", root / "docs/cli.zh-CN.md"]
             for doc in docs:
                 content = doc.read_text(encoding="utf-8")
                 self.assertNotRegex(content, r"recipes/|调研模板|机构周报|达人筛选|品牌反馈|Batch research recipes")

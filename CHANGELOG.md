@@ -1,13 +1,26 @@
-# Yichen Research 0.19.1
+# Yichen Research 0.20.0
 
 ## What changed
 
-- **A fuller introduction.** The README now says in plain sentences what the Skill does, what you give it, what you get back and when it costs money.
-- **Content topics and investment research are part of the trigger description.** For a company or an investment, the Skill compares what users say with published financial reports and announcements. It gathers public information and gives no buy or sell advice.
+- **Short searches work.** `search youtube "AI video"` now means the same as `search --platform youtube --query "AI video"`. If you mix the two forms or forget the quotes around a longer query, the command says so. It used to report an unknown argument.
+- **A faulty reply can no longer pause a source for months.** Requests to wait are still respected for up to one day, which covers daily quotas.
+- **Edited or damaged result files get a clear message.** `aggregate` and `merge-gaps` accept files saved by Windows tools, stop at 64 MB, and refuse unusable numbers, missing rows and fields of the wrong type.
+- **Large pages are read faster.** A 1 MB page took 5 ms instead of 84 ms in our test, with the same results.
+- **A shorter introduction with a real report.** Commands and options moved to a [manual](docs/cli.md). A [contributor guide](CONTRIBUTING.md) explains how to report problems and send changes.
+- **Every change is tested automatically** on Python 3.9 and 3.13. Six contributed test files had never been run. They run now.
+
+Thanks to YA0King for pull requests #6, #8 and #11 and for the faster page reader from #12.
 
 ## 中文说明
 
-README 开头改成完整介绍，说明它能做什么、要给它什么、最后拿到什么、什么时候要花钱。触发说明补上找选题和投资研究。研究一家公司时，把用户口碑和公开的财报、公告对照着看，只整理公开信息，不给买卖建议。
+- **搜索可以写得更短。** `search youtube "AI video"` 和 `search --platform youtube --query "AI video"` 是一个意思。两种写法混用，或者多个词忘了加引号，会直接提示怎么改。
+- **错误的等待时间有了上限。** 服务要求等到第二天额度重置，仍然照等。对方返回离谱的等待时间时，最多停用一天。
+- **结果文件被改过或损坏时，会说清楚哪里不对。** `aggregate` 和 `merge-gaps` 能读 Windows 工具保存的文件，单个文件上限 64 MB，数字不能用、条数对不上、字段类型不对都会拒绝。
+- **大网页读得更快。** 实测 1 MB 的网页从 84 毫秒降到 5 毫秒，结果一样。
+- **首页变短，并放了一份真实报告。** 命令和参数搬到了[命令行手册](docs/cli.zh-CN.md)，另加了[参与开发](CONTRIBUTING.md)的说明。
+- **每次改动都会自动测试**，覆盖 Python 3.9 和 3.13。有六个外部提交的测试文件以前一直没有被运行，现在都会运行。
+
+感谢 YA0King 提交的 #6、#8、#11，以及 #12 里的网页读取提速。
 
 ## Installation
 
@@ -15,7 +28,18 @@ README 开头改成完整介绍，说明它能做什么、要给它什么、最�
 npx skills add mcncarl/yichen-research-skill
 ```
 
-After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.19.1. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.20.0. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+
+## 0.19.1
+
+### What changed
+
+- **A fuller introduction.** The README now says in plain sentences what the Skill does, what you give it, what you get back and when it costs money.
+- **Content topics and investment research are part of the trigger description.** For a company or an investment, the Skill compares what users say with published financial reports and announcements. It gathers public information and gives no buy or sell advice.
+
+### 中文说明
+
+README 开头改成完整介绍，说明它能做什么、要给它什么、最后拿到什么、什么时候要花钱。触发说明补上找选题和投资研究。研究一家公司时，把用户口碑和公开的财报、公告对照着看，只整理公开信息，不给买卖建议。
 
 ## 0.19.0
 

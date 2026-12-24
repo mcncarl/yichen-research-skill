@@ -1,3 +1,3 @@
 """Yichen Research Skill — pluggable multi-source research framework for AI Agents."""
 
-__version__ = "0.19.1"
+__version__ = "0.20.0"

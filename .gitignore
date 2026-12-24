@@ -15,3 +15,6 @@ build/
 .research-state/
 work/
 out/
+
+# Maintainer notes stay on the maintainer's computer.
+HANDOFF.md
