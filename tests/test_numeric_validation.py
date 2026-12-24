@@ -1,11 +1,33 @@
-import subprocess,sys,pathlib,json,tempfile,os
-ROOT=pathlib.Path(__file__).resolve().parents[1]/"skills"/"yichen-research"
-def cli(*a):
- r=subprocess.run([sys.executable,"scripts/run.py","--tier","free",*a],cwd=ROOT,capture_output=True,text=True);return r.returncode,r.stdout+r.stderr
-def test_limit_zero_plan_rejected():
- rc,out=cli("search","--query","x","--limit","0","--plan");assert rc==2 and "Limit must be positive" in out,out
-def test_aggregate_negative_rejected():
- with tempfile.NamedTemporaryFile("w",suffix=".json",delete=False) as f:f.write('{"items":[]}');p=f.name
- rc,out=cli("aggregate",p,"--token-budget","-5");assert rc==2 and "non-negative" in out,out
-if __name__=="__main__":
- test_limit_zero_plan_rejected();test_aggregate_negative_rejected();print("2/2 ok")
+"""Impossible numbers are refused before any plan is made."""
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+from yichen_research import cli
+
+
+def run(*argv):
+    with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+        code = cli.main(["--tier", "free", *argv])
+    return code, out.getvalue() + err.getvalue()
+
+
+class NumericValidation(unittest.TestCase):
+    def test_zero_limit_is_refused_for_a_plan(self):
+        code, out = run("search", "--query", "x", "--limit", "0", "--plan")
+        self.assertEqual(code, 2)
+        self.assertIn("Limit must be positive", out)
+
+    def test_negative_token_budget_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "saved.json"
+            path.write_text('{"items":[]}', encoding="utf-8")
+            code, out = run("aggregate", str(path), "--token-budget", "-5")
+        self.assertEqual(code, 2)
+        self.assertIn("non-negative", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
