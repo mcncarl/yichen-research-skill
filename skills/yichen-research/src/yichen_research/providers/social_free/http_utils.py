@@ -847,6 +847,12 @@ def extract_assigned_json(page_html: str, marker: str) -> Optional[Any]:
     start = page_html.find("{", idx + len(marker))
     if start < 0:
         return None
+    # Most pages hold plain JSON, which the built-in scanner reads far faster than the loop below.
+    # Pages with JavaScript values (undefined, new Set) fail here and are repaired as before.
+    try:
+        return json.JSONDecoder().raw_decode(page_html, start)[0]
+    except (ValueError, RecursionError):
+        pass
     depth = 0
     in_str = False
     escape = False
@@ -880,7 +886,7 @@ def extract_assigned_json(page_html: str, marker: str) -> Optional[Any]:
     snippet = re.sub(r"(?<=[\[,])\s*undefined\b", " null", snippet)
     try:
         return json.loads(snippet)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import re
-import unicodedata
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -24,6 +23,8 @@ _INVISIBLE_RE = re.compile(
     r"[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\U000e0000-\U000e007f]"
 )
 _MULTI_SPACE_RE = re.compile(r"[ \t]{2,}")
+# Unicode category Cc is exactly U+0000-U+001F and U+007F-U+009F. Newlines and tabs stay.
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _MULTI_NEWLINE_RE = re.compile(r"\n{3,}")
 _COUNT_RE = re.compile(
     r"^\s*([0-9]+(?:[.,][0-9]+)?)\s*([kKmMbBwW万亿千]?)\s*(\+)?\s*$"
@@ -43,9 +44,7 @@ def clean_text(value: Any, max_chars: Optional[int] = None) -> Optional[str]:
     text = _INVISIBLE_RE.sub("", text)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     # Remove non-whitespace ASCII/Unicode control chars (Cc) while keeping \n and \t.
-    text = "".join(
-        ch for ch in text if ch in ("\n", "\t") or unicodedata.category(ch) != "Cc"
-    )
+    text = _CONTROL_RE.sub("", text)
     text = _MULTI_SPACE_RE.sub(" ", text)
     text = _MULTI_NEWLINE_RE.sub("\n\n", text).strip()
     if not text:
