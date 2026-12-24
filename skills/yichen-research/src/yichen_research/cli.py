@@ -373,7 +373,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_srch.add_argument("--accept-tinyfish-charges", action="store_true",
                         help="Allow possible charges to your TinyFish wallet for this search only. "
                              "Never use for free-only work. Separate consent is required for URL reads.")
-    p_srch.add_argument("--query", action="append", required=True, help="Format: platform:keyword (or pair with --platform)")
+    p_srch.add_argument("legacy", nargs="*", help="Legacy positional form: [platform] query (prefer --query/--platform)")
+    p_srch.add_argument("--query", action="append", required=False, default=None, help="Format: platform:keyword (or pair with --platform)")
     p_srch.add_argument("--platform", default=None)
     p_srch.add_argument("--search-type", default="content", action=_Once,
                         choices=["content", "user", "accounts", "topic", "company", "ads", "posts"],
@@ -445,6 +446,20 @@ def _require_client(provider: Any, command_name: str) -> Any:
     return client
 
 
+
+def _normalize_search_legacy(args, parser):
+    if getattr(args, "command", None) != "search":
+        return
+    legacy = getattr(args, "legacy", []) or []
+    if legacy and not args.query:
+        if len(legacy) >= 2:
+            args.platform = args.platform or legacy[0]
+            args.query = [" ".join(legacy[1:])]
+        else:
+            args.query = legacy
+    if not args.query:
+        parser.error("search requires --query QUERY (or legacy: search [platform] QUERY)")
+
 def main(argv: Optional[List[str]] = None) -> int:
     with cli_delivery(), capture_inputs():
         return _run(argv)
@@ -453,6 +468,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 def _run(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    _normalize_search_legacy(args, parser)
     if len({getattr(args, name) for name in ("_tier_before", "_tier_after") if hasattr(args, name)}) > 1:
         parser.error("--tier was given twice with different values.")
     as_md = args.format == "markdown"
