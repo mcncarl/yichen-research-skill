@@ -27,12 +27,12 @@ def retry_after(headers: Dict[str, str], *, now: Optional[float] = None) -> Opti
     """HTTP date and delay-seconds. Only fall back to the default for an unusable header."""
     value = next((str(v).strip() for k, v in headers.items() if k.lower() == "retry-after"), "")
     if value.isascii() and value.isdecimal() and len(value) <= 10:
-        return int(value)
+        return min(int(value), 3600)
     if value and len(value) <= 128:
         try:
             dt = parsedate_to_datetime(value)
             if dt.tzinfo is not None:
-                return max(0, math.ceil(dt.timestamp() - (time.time() if now is None else now)))
+                return min(3600, max(0, math.ceil(dt.timestamp() - (time.time() if now is None else now))))
         except (TypeError, ValueError, OverflowError, OSError):
             pass
     return None
