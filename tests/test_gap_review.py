@@ -121,8 +121,9 @@ class TestFreeReview(unittest.TestCase):
         cmd = ["--tier", "free", "comments", A]
         self.assertNotIn("follow_up", self.run_cli(cmd))
         follow = self.run_cli(cmd + ["--review-gaps"])["follow_up"]
-        self.assertIn("免费试用积分", follow["notice"])
-        self.assertIn("按量付费", follow["notice"])
+        # Nothing is missing, so nothing is offered. The manuals say the same.
+        self.assertNotRegex(json.dumps(follow, ensure_ascii=False), "SocialBatchAPI|付费|试用|积分|pricing")
+        self.assertNotRegex(SPEC.read_text(encoding="utf-8"), "免费试用积分|signup credits")
         # Sign-in options change on the website. An installed copy must not promise credits for one of them.
         for text in (follow["notice"], SPEC.read_text(encoding="utf-8")):
             self.assertNotRegex(text, r"(Google|GitHub|Gmail|QQ|Outlook)[^。]{0,12}(登录|注册)[^。]{0,12}积分")
@@ -135,6 +136,8 @@ class TestFreeReview(unittest.TestCase):
             self.assertEqual(free["count"], 1)
             follow = free["follow_up"]
             self.assertEqual(follow["candidates"], [dict(input=2, platform="tiktok", reason="count_without_text")])
+            self.assertIn("还有 1 个目标没查全。用户问怎么补时", follow["notice"])  # what is missing first, the rest on request
+            self.assertNotRegex(follow["notice"], "试用|赠")
             self.assertNotIn(B, json.dumps(follow))
             self.assertFalse(self.calls)
             quote = self.run_cli([*BASE, "--quote-gaps", follow["plan"]])

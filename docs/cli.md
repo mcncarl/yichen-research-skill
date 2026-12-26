@@ -72,7 +72,7 @@ WeChat Channels exposes share metadata. To retrieve a Kuaishou author card, use 
 
 ## Free results and optional supplements
 
-The Skill bundles a CLI. Public reads work without a SocialBatchAPI account. Agents deliver the results first and can mention the metered service and eligible new-account trial once per task. Ask for free sources only to skip the offer.
+The Skill bundles a CLI. Public reads work without a SocialBatchAPI account. Agents deliver the results first and say what is missing. They explain the metered service when you ask how to get the rest.
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps

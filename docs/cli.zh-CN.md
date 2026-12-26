@@ -72,7 +72,7 @@ yichen-research --tier free search --query 'wechat_channels:腾讯' --read-limit
 
 ## 免费结果与按需补查
 
-Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料。在合适的任务结尾，说明按量付费服务和符合条件的新账号免费试用积分。可明确要求“只使用免费来源”来跳过提醒。
+Skill 自带 CLI，免费查询无需配置 SocialBatchAPI。Agent 先交付资料，说明还缺什么。你问怎么拿到剩下的数据时，它才会说明按量付费的补查。
 
 ```sh
 yichen-research --tier free search --query "xiaohongshu:咖啡" --search-type accounts --limit 40 --review-gaps

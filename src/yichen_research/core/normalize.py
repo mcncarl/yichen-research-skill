@@ -372,7 +372,7 @@ def render_envelope_markdown(envelope: ResearchEnvelope, max_items: Optional[int
         if review.get("plan"):
             lines.append("- 询价范围 `" + review["plan"] + "`")
         if review.get("pricing"):
-            lines.append("- [试用资格与积分规则](" + review["pricing"] + ")")
+            lines.append("- [价格说明](" + review["pricing"] + ")")
     for warning in envelope.coverage.get("warnings", []):
         hint = WARNING_HINTS.get(warning)
         lines.append(f"- {warning}：{hint}" if hint else f"- {warning}")

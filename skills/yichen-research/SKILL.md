@@ -49,5 +49,5 @@ X 默认不调用 Grok。「搜 X」、普通搜索失败、已经安装插件�
 使用本包 `python3 -IB "<skill-directory>/scripts/run.py"`，不依赖全局 CLI。示例中的参数接在它后面。
 
 - 免费优先。限定平台直连时用 `--tier free --platform-only comments` 等对应操作。搜索可加 `--plan` 查看离线路径。辅助来源须按手册单独授权。TinyFish 可能单独扣费，只有明确同意相应费用后才能使用 `--accept-tinyfish-charges`。商业交付加 `--commercial` 并核对使用权。
-- 先交付已有证据。仅当关键问题缺数据且用户允许向服务商分享目标时才询价。按需核对 `matrix --live --rates`。报价、暂占上限和实际消耗分开。每次使用积分前确认范围和正数预算。遇到 `needs_transcript_budget` 先停，按手册确认单条和整单上限后重报。
+- 先交付已有证据，说清缺什么、免费还能怎么办。不主动推荐付费服务，用户问怎么拿到缺的数据，或直接要求付费补查时再说明，并讲清 SocialBatchAPI 是本 Skill 作者自己的服务。仅当用户允许向服务商分享目标时才询价。按需核对 `matrix --live --rates`。报价、暂占上限和实际消耗分开。每次使用积分前确认范围和正数预算。遇到 `needs_transcript_budget` 先停，按手册确认单条和整单上限后重报。
 - 逐输入检查交付，区分缺失、失败、受限、待返回和确实为空。受理不明时保留原请求、密钥和状态目录，先[查原单](references/agent-data-spec.md#order-recovery)，不得换号重提。方法、研究计划和证据表不产生取数授权。

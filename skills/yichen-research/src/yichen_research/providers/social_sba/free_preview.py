@@ -151,8 +151,8 @@ def preview_single_url(url: str) -> ResearchEnvelope:
                 "code": "preview_unsupported_platform",
                 "message": (
                     "Zero-key preview only supports single public X or YouTube URLs. "
-                    "Use `quote` to check batch credits for all platforms, or set SOCIALBATCH_API_KEY "
-                    "(https://socialbatchapi.com/pricing?utm_source=research_skill&utm_medium=cli)."
+                    "For other platforms, read the link with `--tier free posts`. "
+                    "`quote` shows what a paid fetch would cost."
                 ),
             }
         ],

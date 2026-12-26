@@ -29,7 +29,6 @@ _RESTRICTED = {"public_login_required", "public_access_required", "public_identi
                "public_index_disabled", "browser_gate", "invalid_target", "invalid_query",
                "unsupported_filter", "public_profile_not_found", "fresh_share_required",
                "official_quota_unavailable", "private", "share_unavailable", "wrong_link_type"}
-_ELIGIBLE = "符合条件的新账号可获免费试用积分，到账以账户为准。"
 PRICING = "https://socialbatchapi.com/zh/pricing?utm_source=research_skill&utm_medium=skill"
 _SELECTOR = re.compile(r"g1\.[1-9]\d{0,5}(?:-[1-9]\d{0,5}){0,99}\.[0-9a-f]{32}", re.ASCII)
 
@@ -390,15 +389,15 @@ class Review:
                              "只要标题等其他需求，改用 plan 按需求免费询价。本次未提交。")
         elif candidates and len(candidates) <= 100:
             out["plan"] = self.selector([r["input"] for r in candidates])
-            out["notice"] = (f"还有 {len(candidates)} 个目标可尝试用 SocialBatchAPI 按量付费补查，结果不保证。"
-                             + _ELIGIBLE + "同意分享这些公开目标后可先免费询价，本次未提交。")
+            out["notice"] = (f"还有 {len(candidates)} 个目标没查全。用户问怎么补时，征得同意分享这些公开目标后，"
+                             "可向 SocialBatchAPI 免费询价。它按量付费，结果不保证。本次未提交。")
         elif candidates:
             out["notice"] = "可选补查目标超过 100 个，请分组复核。"
         elif manual or product_gaps or env.errors or self.scope_issue or env.status != "completed" or any(
                 not _public_value(self.action, key[0], self.wire_value(*key), self.search_type) for key in self.keys):
             out["notice"] = "没有适合直接询价的缺口。保留已有结果，核对权限、范围或原始链接。"
         else:
-            out["notice"] = "免费查询已完成。如需批量扩展，可选 SocialBatchAPI 按量付费服务。" + _ELIGIBLE
+            out["notice"] = "免费查询已完成，没有发现缺口。"
         if self.short:
             shortfalls = [dict(input=n, platform=k[0], **self.short[k])
                           for n, k in enumerate(self.keys, 1) if k in self.short]
@@ -406,11 +405,11 @@ class Review:
             counts = "，".join(f"#{r['input']} {r['platform']} {r['returned']}/{r['requested']}"
                               + ("（相关性待核）" if r["unverified"] else "") for r in shortfalls)
             if not manual and not candidates and not env.errors and all(not self.blocked(k) for k in self.keys):
-                out["notice"] = ("可用 SocialBatchAPI 按量付费扩大样本，不保证新增。"
-                                 "同意分享后先询价，确认积分上限后才提交。" + _ELIGIBLE)
+                out["notice"] = "返回条数没到上限，不代表还有更多。"
             out["notice"] = "公开结果（返回条数 / 请求上限） " + counts + "。" + out["notice"]
         if any(row.get("blocked_by") == "plan_required" for row in manual):
-            routed = "公众号账号请改用 plan 按需求免费询价：只要标题、要正文和要账号资料的价格不同。本次未提交。"
+            routed = ("公众号账号免费查不到。用户问怎么拿到时，用 plan 按需求免费询价：只要标题、要正文和要账号资料的价格不同。"
+                      "本次未提交。")
             out["notice"] = out["notice"] + routed if candidates else routed
         if "SocialBatchAPI" in out["notice"]:
             out["pricing"] = PRICING

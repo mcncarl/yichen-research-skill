@@ -1,6 +1,26 @@
-# Yichen Research 0.20.0
+# Yichen Research 0.20.1
 
 ## What changed
+
+- **Research no longer recommends the paid service on its own.** It delivers the free results, says what is missing and what can still be tried for free. SocialBatchAPI, a service by the author of this Skill, comes up only when you ask how to get the rest or ask for a paid supplement. Prices, quotes and spending limits work as before.
+- **Links to SocialBatchAPI carry a source tag** that names this Skill and the page the link was on. It says nothing about you.
+
+## 中文说明
+
+- **不再主动推荐付费服务。** 免费结果照常交付，说清还缺什么、免费还能怎么办。你问怎么拿到剩下的数据，或直接要求付费补查时，才会提到 SocialBatchAPI，并说明它是作者自己的服务。报价和积分上限的规则没变。
+- **指向 SocialBatchAPI 的链接带来源标记**，只写明来自这个 Skill 和链接所在的页面，不含你的任何信息。
+
+## Installation
+
+```sh
+npx skills add mcncarl/yichen-research-skill
+```
+
+After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.20.1. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
+
+## 0.20.0
+
+### What changed
 
 - **Short searches work.** `search youtube "AI video"` now means the same as `search --platform youtube --query "AI video"`. If you mix the two forms or forget the quotes around a longer query, the command says so. It used to report an unknown argument.
 - **A faulty reply can no longer pause a source for months.** Requests to wait are still respected for up to one day, which covers daily quotas.
@@ -11,7 +31,7 @@
 
 Thanks to YA0King for pull requests #6, #8 and #11 and for the faster page reader from #12.
 
-## 中文说明
+### 中文说明
 
 - **搜索可以写得更短。** `search youtube "AI video"` 和 `search --platform youtube --query "AI video"` 是一个意思。两种写法混用，或者多个词忘了加引号，会直接提示怎么改。
 - **错误的等待时间有了上限。** 服务要求等到第二天额度重置，仍然照等。对方返回离谱的等待时间时，最多停用一天。
@@ -21,14 +41,6 @@ Thanks to YA0King for pull requests #6, #8 and #11 and for the faster page reade
 - **每次改动都会自动测试**，覆盖 Python 3.9 和 3.13。有六个外部提交的测试文件以前一直没有被运行，现在都会运行。
 
 感谢 YA0King 提交的 #6、#8、#11，以及 #12 里的网页读取提速。
-
-## Installation
-
-```sh
-npx skills add mcncarl/yichen-research-skill
-```
-
-After installation, ask your agent to run the bundled `scripts/run.py --version` and verify 0.20.0. See the [English](README.md) and [Chinese](README.zh-CN.md) guides.
 
 ## 0.19.1
 
