@@ -202,7 +202,7 @@ class SocialBatchClient:
         if require_auth and not self.api_key:
             raise SocialBatchError(
                 "SOCIALBATCH_API_KEY is not set. Run a zero-cost `quote` or `preview` first, "
-                "or get an API key at https://socialbatchapi.com/pricing",
+                "or get an API key at https://socialbatchapi.com/pricing?utm_source=research_skill&utm_medium=cli",
                 status_code=401,
                 code="missing_api_key",
             )

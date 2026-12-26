@@ -1,5 +1,5 @@
 # Yichen Research
-[English](README.md) · [skills.sh](https://www.skills.sh/mcncarl/yichen-research-skill/yichen-research) · [真实案例](https://socialbatchapi.com/zh/guides/tiktok-comment-report) · [SocialBatchAPI 使用指南](https://socialbatchapi.com/zh/docs/skill)
+[English](README.md) · [skills.sh](https://www.skills.sh/mcncarl/yichen-research-skill/yichen-research) · [真实案例](https://socialbatchapi.com/zh/guides/tiktok-comment-report?utm_source=research_skill&utm_medium=readme) · [SocialBatchAPI 使用指南](https://socialbatchapi.com/zh/docs/skill?utm_source=research_skill&utm_medium=readme)
 
 Yichen Research 是一个开源的调研 Skill，装在 Claude Code、Codex 这类 AI 工具里用。
 
@@ -58,9 +58,9 @@ npx skills add mcncarl/yichen-research-skill
 | --- | --- | --- |
 | 3 条视频中的 11 条匿名评论 | 买了装饰套装，还要自己烤曲奇吗？[1,092 赞](https://www.tiktok.com/@crumbl/video/7711421287968673037) | 列出盒内物品，说明哪些步骤需要自己完成。 |
 
-示例保留了筛选后的评论大意，点赞数记录于 2026 年 12 月 13 日。[查看样本筛选方法](https://socialbatchapi.com/zh/guides/tiktok-comment-report)
+示例保留了筛选后的评论大意，点赞数记录于 2026 年 12 月 13 日。[查看样本筛选方法](https://socialbatchapi.com/zh/guides/tiktok-comment-report?utm_source=research_skill&utm_medium=readme)
 
-**分析本地文件、使用免费来源都不消耗 SocialBatchAPI 积分。** 各平台可获取的数据不同。需要补查时，经你同意后才会把相关公开链接或关键词发给 SocialBatchAPI [免费询价](https://socialbatchapi.com/zh/docs/skill)。付费取数还需要你单独确认积分上限。
+**分析本地文件、使用免费来源都不消耗 SocialBatchAPI 积分。** 各平台可获取的数据不同。需要补查时，经你同意后才会把相关公开链接或关键词发给 SocialBatchAPI [免费询价](https://socialbatchapi.com/zh/docs/skill?utm_source=research_skill&utm_medium=readme)。付费取数还需要你单独确认积分上限。
 
 ### 用真实链接试一次
 

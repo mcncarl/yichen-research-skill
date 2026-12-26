@@ -26,7 +26,7 @@ python3 -IB skills/yichen-research/scripts/run.py --version
 
 Replace `yichen-research` in the examples below with `python3 -IB skills/yichen-research/scripts/run.py`, or run `python3 -m pip install .` in a virtual environment to use the short command.
 
-[Skill guide](https://socialbatchapi.com/docs/skill) · [CLI quickstart](https://socialbatchapi.com/docs/cli)
+[Skill guide](https://socialbatchapi.com/docs/skill?utm_source=research_skill&utm_medium=docs) · [CLI quickstart](https://socialbatchapi.com/docs/cli?utm_source=research_skill&utm_medium=docs)
 
 The core uses the Python standard library. Some live sources require `yt-dlp`, a platform API or an authorized local tool. `yt-dlp` may live in the Python or virtualenv that runs this tool, or at an absolute path set in `YICHEN_RESEARCH_YTDLP`.
 

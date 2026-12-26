@@ -30,7 +30,7 @@ _RESTRICTED = {"public_login_required", "public_access_required", "public_identi
                "unsupported_filter", "public_profile_not_found", "fresh_share_required",
                "official_quota_unavailable", "private", "share_unavailable", "wrong_link_type"}
 _ELIGIBLE = "符合条件的新账号可获免费试用积分，到账以账户为准。"
-PRICING = "https://socialbatchapi.com/zh/pricing"
+PRICING = "https://socialbatchapi.com/zh/pricing?utm_source=research_skill&utm_medium=skill"
 _SELECTOR = re.compile(r"g1\.[1-9]\d{0,5}(?:-[1-9]\d{0,5}){0,99}\.[0-9a-f]{32}", re.ASCII)
 
 

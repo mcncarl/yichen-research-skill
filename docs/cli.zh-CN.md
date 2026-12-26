@@ -26,7 +26,7 @@ python3 -IB skills/yichen-research/scripts/run.py --version
 
 下文的 `yichen-research` 可以换成 `python3 -IB skills/yichen-research/scripts/run.py`。想用短命令，在 Python 虚拟环境里运行 `python3 -m pip install .`。
 
-[Skill 使用指南](https://socialbatchapi.com/zh/docs/skill) · [CLI 快速入门](https://socialbatchapi.com/zh/docs/cli)
+[Skill 使用指南](https://socialbatchapi.com/zh/docs/skill?utm_source=research_skill&utm_medium=docs) · [CLI 快速入门](https://socialbatchapi.com/zh/docs/cli?utm_source=research_skill&utm_medium=docs)
 
 核心功能只依赖 Python 标准库。部分在线来源另需 `yt-dlp`、平台 API 或已授权的本地工具。`yt-dlp` 可装在运行本工具的 Python 或虚拟环境里，也可用 `YICHEN_RESEARCH_YTDLP` 指定绝对路径。
 
