@@ -4,7 +4,7 @@ import json
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
@@ -359,7 +359,7 @@ class ProfileSupplementScope(unittest.TestCase):
 
     def journal(self, sql, *values):
         import sqlite3
-        with sqlite3.connect(os.path.join(os.environ["YICHEN_RESEARCH_STATE_DIR"], "paid-batches.sqlite3")) as db:
+        with closing(sqlite3.connect(os.path.join(os.environ["YICHEN_RESEARCH_STATE_DIR"], "paid-batches.sqlite3"))) as db, db:
             return db.execute(sql, values).fetchall()
 
     def claims(self, batch="sample"):
