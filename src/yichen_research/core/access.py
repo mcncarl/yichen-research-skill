@@ -253,8 +253,8 @@ def setup_guide(name: str = "all") -> Dict[str, Any]:
             "账号作品已含账号资料。文字稿随作品请求，现成字幕收作品价和字幕加价，音频转写收作品价、适用的媒体费和每开始一分钟的转写费。先看报价，避免另买相同作品。",
             "本页离线生成，只列配置条件。需要 Python 3.9 或更新版本。公开层默认无需账号或 API 密钥。"
             "使用 --tier free 限定公开来源。搜索词可能发给第三方索引，请勿输入私密内容。",
-            "用 sources 查辅助来源和发送字段。--tier free --platform-only 只走平台 HTTP。客户交付加 --commercial，另核授权。加 --explain 看尝试和来源贡献。AnySearch 仅在允许 --allow-source anysearch 后接收公开检索词。"
-            "用 --no-index 停用 AnySearch、TinyFish 和 Wikidata。站内接口、公开 RSS 和第三方平台工具仍可能接收关键词。"
+            "用 sources 查辅助来源和发送字段。--tier free --platform-only 只走平台 HTTP。客户交付加 --commercial，另核授权。加 --explain 看尝试和来源贡献。AnySearch 仅在允许 --allow-source anysearch 后接收公开检索词，也可改用 --allow-source keenable（Keenable，不支持 LinkedIn）。"
+            "用 --no-index 停用 AnySearch、Keenable、TinyFish 和 Wikidata。站内接口、公开 RSS 和第三方平台工具仍可能接收关键词。"
             "只想在已知来源里匹配时可用 --within，私密资料请用本地层。",
             "公开搜索或微博、Reddit 合集可加 --plan 离线生成站点检索式。用可靠公开来源填好 input.results 后，将 input 对象交给 --candidates 文件名。"
             "导入不会重复检索。用 --read-limit 0 可关闭搜索的可选补读。仅在明确需要故障时的历史链接时启用 --cache-hours 1 到 168。",
@@ -307,7 +307,7 @@ def render_setup(guide: Dict[str, Any]) -> str:
     if len(rows) > 2:
         lines.extend(notes)
     else:
-        lines.append("公开示例限定免费层。加 `--explain` 查路径和限流，`--no-index` 可关闭 AnySearch、TinyFish 和 Wikidata。官方示例仅在已获授权且有额度时运行。")
+        lines.append("公开示例限定免费层。加 `--explain` 查路径和限流，`--no-index` 可关闭 AnySearch、Keenable、TinyFish 和 Wikidata。官方示例仅在已获授权且有额度时运行。")
     shared_ads = "facebook" in rows and "instagram" in rows
     if shared_ads:
         ads = [next(op for op in rows[p]["official"] if op["operation"] == "ads")

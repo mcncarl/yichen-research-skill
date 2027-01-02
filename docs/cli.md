@@ -95,7 +95,7 @@ yichen-research --tier free search --query 'youtube:calculus' --within profile:y
 yichen-research --tier free search --query 'reddit:machine learning' --plan
 ```
 
-- `--no-index` disables AnySearch, TinyFish and Wikidata. The legacy `--no-primary-index` now does the same. Platform requests and public feeds may still receive a query.
+- `--no-index` disables AnySearch, Keenable, TinyFish and Wikidata. The legacy `--no-primary-index` now does the same. Platform requests and public feeds may still receive a query.
 - Use up to three `--within` targets to match locally against public posts, profiles or collections. For Channels, use `--within article:URL` to check embedded cards. For a host search, fill the plan's `input.results` and supply the `input` object to `--candidates FILE` or `--candidates -`. Use `--read-limit 0` for offline imports. See the [schema and privacy rules](../skills/yichen-research/references/agent-data-spec.md#public-recovery).
 - LinkedIn defaults to jobs. For public posts and articles use `yichen-research --tier free search --query 'linkedin:OpenAI' --search-type posts --read-limit 1 --explain`. Keep the same mode for plans and imports. Location filters apply to jobs only.
 - Bilibili and YouTube candidate reads check the returned video ID. A `video_description` is the public description. Use a direct post read with `--include-transcript` for available captions. X reposts that resolve to the original keep the repost in `source_post_url` and attribute metrics to the original.
@@ -139,7 +139,7 @@ X may use a matching account's media feed and public status IDs, checking the au
 
 ### Control who receives a request
 
-Run `yichen-research sources` for the free tier's auxiliary hosts, fields and usage notes. Default reads can still share public identifiers, keywords or links with helpers. Use `--tier free --platform-only` to restrict reads to platform HTTP and disable external programs. Obtain consent before enabling general web discovery (`--allow-source anysearch`), X RSS search (`--allow-source nitter`) or Threads author lookup (`--allow-source carryfeed`). Repeat the flag for each permission.
+Run `yichen-research sources` for the free tier's auxiliary hosts, fields and usage notes. Default reads can still share public identifiers, keywords or links with helpers. Use `--tier free --platform-only` to restrict reads to platform HTTP and disable external programs. Obtain consent before enabling general web discovery (`--allow-source anysearch`, or `--allow-source keenable` to use [Keenable](https://docs.keenable.ai) instead), X RSS search (`--allow-source nitter`) or Threads author lookup (`--allow-source carryfeed`). Repeat the flag for each permission.
 
 For client work add `--commercial`. Free reads use platform HTTP and skip Reddit. Merging, aggregation and comment analysis reject restricted evidence. Check rights to the platform, content and intended use separately. With `--explain`, `source_contribution` counts delivered rows, distinct items and restricted rows. `source_chain` records attempted helpers only.
 

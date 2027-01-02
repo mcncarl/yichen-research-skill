@@ -16,6 +16,7 @@ TINYFISH_CONSENT = (
 # host -> (public id, request fields, activation, use boundary)
 SOURCES = {
     "api.anysearch.com": ("anysearch", "site, keyword", "opt_in", "no API resale"),
+    "api.keenable.ai": ("keenable", "site, keyword", "opt_in", "review"),
     "nitter.mie.foundation": ("nitter", "keyword", "opt_in", "review"),
     "api.carryfeed.com": ("carryfeed", "Threads author URL", "opt_in", "review"),
     "api.search.tinyfish.ai": ("tinyfish", "social site and public search terms", "explicit", "BYOK, possible wallet charges, separate approval"),
@@ -87,7 +88,7 @@ def check_hop(url, previous=None):
         return
     name = entry[0]
     blocked = (active.strict or (name in OPT_IN and name not in active.allowed)
-               or (active.no_index and name in {"anysearch", "wikidata", "tinyfish", "tinyfish-fetch"})
+               or (active.no_index and name in {"anysearch", "keenable", "wikidata", "tinyfish", "tinyfish-fetch"})
                or (name in {"tinyfish", "tinyfish-fetch"} and (active.explicit != "tinyfish" or not active.wallet_consent))
                or (name == "getdaytrends" and active.board != "global-links"))
     if blocked:
@@ -197,8 +198,9 @@ class ReadScope:
                     source = label
                     break
             if backend == "public_discovery":
-                if "anysearch" in chain and extra.get("content_scope") in ("snippet", "indexed_links"):
-                    source = "anysearch"
+                index = next((name for name in ("anysearch", "keenable") if name in chain), None)
+                if index and extra.get("content_scope") in ("snippet", "indexed_links"):
+                    source = index
             if backend == "history":
                 source = "history"
             if source:

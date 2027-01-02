@@ -26,6 +26,7 @@ from .http_utils import HttpResponse, HttpTransport, default_http_transport
 T = TypeVar("T")
 
 ANYSEARCH_PUBLIC_URL = "https://api.anysearch.com/v1/search"
+KEENABLE_PUBLIC_URL = "https://api.keenable.ai/v1/search/public"
 
 
 class PublicSourceError(RuntimeError):
@@ -186,7 +187,7 @@ def public_transport(method: str, url: str, headers: Dict[str, str], body: Optio
     p = urllib.parse.urlsplit(url)
     host = (p.hostname or "").lower().rstrip(".")
     # Discovery understands HTTP-200 rate errors as well as HTTP status and resets.
-    if host == "api.anysearch.com":
+    if host in {"api.anysearch.com", "api.keenable.ai"}:
         return default_http_transport(method, url, headers, body, timeout, follow_redirects)
     if host == "www.linkedin.com" and p.path.startswith("/jobs-guest/"):
         key = "linkedin_public"
@@ -410,6 +411,24 @@ def _query_anonymous(full_query: str, *, limit: int, transport: HttpTransport) -
              "description": x.get("snippet") or x.get("content")} for x in rows[:10]]
 
 
+def _query_keenable(platform: str, query: str, *, limit: int, transport: HttpTransport) -> List[Dict[str, Any]]:
+    """Keenable keyless search only. The site filter is a separate field and takes one domain."""
+    from .tinyfish import _DOMAINS
+    payload = json.dumps({"query": query, "site": _DOMAINS[platform].split(",")[0],
+                          "max_results": min(20, max(10, limit * 2))}, ensure_ascii=False).encode("utf-8")
+    resp = transport("POST", KEENABLE_PUBLIC_URL,
+                     {"Content-Type": "application/json", "Accept": "application/json",
+                      "X-Keenable-Title": "yichen-research"}, payload, 18.0, False)
+    if resp.status != 200:
+        raise _service_failure(resp.status)
+    parsed = resp.json()
+    rows = parsed.get("results") if isinstance(parsed, dict) else None
+    if not isinstance(rows, list) or any(not isinstance(x, dict) or not isinstance(x.get("url"), str) for x in rows):
+        raise PublicSourceError("public_parse_failed", _PARSE_ERROR)
+    return [{"url": x["url"], "title": x.get("title"), "published": x.get("published_at"),
+             "description": x.get("snippet")} for x in rows]
+
+
 def query_term(platform: str, query: str, search_type: str) -> str:
     """Exclude the structural part of an author or subreddit query."""
     if search_type == "collection":
@@ -474,6 +493,7 @@ def discover_platform_links(
     candidates: Optional[List[Dict[str, Any]]] = None,
     disabled: bool = False,
     tinyfish: bool = False,
+    keenable: bool = False,
 ) -> Tuple[List[NormalizedItem], Any, Dict[str, Any]]:
     """Filter supplied links locally or query the selected public index once."""
     from .handoff import _clean_url, bare_candidate, bare_link_supported
@@ -487,7 +507,11 @@ def discover_platform_links(
         raise PublicSourceError("public_index_disabled", "Public indexes disabled for this run.")
     else:
         role = "tinyfish" if tinyfish else "anonymous_index"
-        key = "tinyfish" if tinyfish else "anysearch_anonymous"
+        key = "tinyfish" if tinyfish else "keenable_anonymous" if keenable else "anysearch_anonymous"
+        if keenable and plat == "linkedin":
+            # Keenable refuses this domain without a key, so do not share the query.
+            record(attempts, role, "unsupported_filter")
+            raise PublicSourceError("unsupported_filter", "Keenable keyless search does not cover LinkedIn.")
         wait = mirror_pool.remaining(key)
         if wait:
             record(attempts, role, "cooldown", wait=wait)
@@ -505,6 +529,8 @@ def discover_platform_links(
             if tinyfish:
                 from .tinyfish import search_rows
                 rows = search_rows(plat, query, scoped_query, probe)
+            elif keenable:
+                rows = _query_keenable(plat, query, limit=limit, transport=probe)
             else:
                 rows = _query_anonymous(scoped_query, limit=limit, transport=probe)
             mirror_pool.mark_ok(key)

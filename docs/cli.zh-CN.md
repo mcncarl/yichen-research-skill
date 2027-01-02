@@ -94,7 +94,7 @@ yichen-research --tier free search --query 'weibo:央视新闻' --search-type us
 printf '%s\n' '{"platform":"weibo","mode":"user","query":"央视新闻","results":[{"url":"https://weibo.com/cctvxinwen","title":"央视新闻"}]}' | yichen-research --tier free search --query 'weibo:央视新闻' --search-type user --candidates - --read-limit 0
 ```
 
-- `--no-index` 关闭 AnySearch、TinyFish 和 Wikidata。旧参数 `--no-primary-index` 现在执行相同限制。平台和公开 RSS 仍可能接收关键词。需要限定检索词只在本地匹配时，提供一至三个 `--within` 目标。支持 `post:`、`profile:`、`collection:`。视频号用 `article:` 加公开文章链接。
+- `--no-index` 关闭 AnySearch、Keenable、TinyFish 和 Wikidata。旧参数 `--no-primary-index` 现在执行相同限制。平台和公开 RSS 仍可能接收关键词。需要限定检索词只在本地匹配时，提供一至三个 `--within` 目标。支持 `post:`、`profile:`、`collection:`。视频号用 `article:` 加公开文章链接。
 - LinkedIn 默认检索职位。查公开动态和文章用 `yichen-research --tier free search --query 'linkedin:OpenAI' --search-type posts --read-limit 1 --explain`。生成检索计划和导入候选时都要保留 `--search-type posts`。只有职位能限定工作地点。
 - B 站和 YouTube 从候选链接补读视频简介时校验视频编号。结果中的 `video_description` 是简介。需要字幕时直接查作品并加 `--include-transcript`。X 的转发若只读到原帖，互动指标归原帖，另保留 `source_post_url`。
 - `--plan` 离线生成检索式。可把独立工具查到的公开网址、标题和摘要填进 `input.results`。仅传 `input` 对象，用 `--candidates 文件名` 或 `--candidates -` 导入，保持平台、模式和关键词一致。上例只在本地筛选。把补读上限改为 1 即可尝试核对主页。工具不会自动调用需要密钥的导出服务。
@@ -138,7 +138,7 @@ yichen-research --tier free search --query 'linkedin:OpenAI' --search-type posts
 
 ### 控制查询发给谁
 
-先运行 `yichen-research sources` 查看免费层会联系的辅助服务、发送字段和用途限制。默认仍可能向辅助服务发送公开标识、关键词或链接。只允许平台直连时使用 `--tier free --platform-only`，这也会停用外部命令。通用索引、X 的 Nitter 搜索、Threads 的 Carryfeed 作者查询分别需要 `--allow-source anysearch`、`--allow-source nitter` 和 `--allow-source carryfeed`，逐项取得同意再启用。
+先运行 `yichen-research sources` 查看免费层会联系的辅助服务、发送字段和用途限制。默认仍可能向辅助服务发送公开标识、关键词或链接。只允许平台直连时使用 `--tier free --platform-only`，这也会停用外部命令。通用索引（AnySearch 或 Keenable）、X 的 Nitter 搜索、Threads 的 Carryfeed 作者查询分别需要 `--allow-source anysearch` 或 `--allow-source keenable`、`--allow-source nitter` 和 `--allow-source carryfeed`，逐项取得同意再启用。
 
 做客户交付时加 `--commercial`。免费查询会限制为平台直连并跳过 Reddit，合并、聚合和评论分析会拒绝带限制的证据。不能靠这个开关取得授权，仍须核实平台、内容及客户用途。`--explain` 的 `source_contribution` 统计交付行数、独立条目和受限行，`source_chain` 只记录尝试过的辅助服务。
 
