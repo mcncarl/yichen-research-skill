@@ -904,13 +904,15 @@ class SocialFreeProvider(ResearchProvider):
     def _discover(self, platform: str, query: str, *, search_type: str, limit: int,
                   options: dict) -> Result:
         from .handoff import bare_candidate
-        disabled = source_policy.current().no_index
+        scope = source_policy.current()
+        disabled = scope.no_index
         items, raw, meta = discover_platform_links(
             platform, query, search_type=search_type,
             limit=(max(limit, min(10, int(options.get("read_limit", 2))))
                    if self.candidates and any(bare_candidate(row) for row in self.candidates) else limit),
             transport=self.transport, mirror_pool=self.discovery_pool, attempts=options["_attempts"],
-            candidates=self.candidates, disabled=disabled, tinyfish=source_policy.current().explicit == "tinyfish")
+            candidates=self.candidates, disabled=disabled, tinyfish=scope.explicit == "tinyfish",
+            keenable="keenable" in scope.allowed and "anysearch" not in scope.allowed)
         if self.candidates is not None:
             meta.setdefault("warnings", []).append("supplied_links_only")
             if "grok" in self.allow_sources:

@@ -621,6 +621,8 @@ def _run(argv: Optional[List[str]] = None) -> int:
             print("--no-primary-index now disables all built-in indexes. Use --no-index.", file=sys.stderr)
         if "anysearch" in sharing and no_index:
             raise ValueError("Cannot allow AnySearch with --no-index.")
+        if "keenable" in sharing and no_index:
+            raise ValueError("Cannot allow Keenable with --no-index.")
         if "grok" in sharing and (sharing != ["grok"] or args.command != "search" or no_index
                                   or not (offline_plan or supplied is not None)):
             raise ValueError("Grok is a separate X keyword handoff. Use --tier free search with "

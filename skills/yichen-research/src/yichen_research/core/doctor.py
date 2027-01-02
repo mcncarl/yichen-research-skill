@@ -193,7 +193,7 @@ def run_doctor(
     if tier == "local":
         raise ValueError("Live checks are available for free, official, sba and auto tiers.")
     if tier in {"auto", "free"}:
-        index_allowed = "anysearch" in tuple(getattr(free, "allow_sources", ()) or ())
+        index_allowed = bool({"anysearch", "keenable"} & set(getattr(free, "allow_sources", ()) or ()))
 
         def public_sample(platform: str) -> Dict[str, Any]:
             if probe == "search":

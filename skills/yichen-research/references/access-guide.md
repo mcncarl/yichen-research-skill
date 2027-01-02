@@ -7,7 +7,7 @@
 - 列表按每个目标实际交付量向上取整。每 20 条一档时交付 21 条算两档。单次上限按目标算，只有提供续页游标的列表能接着取。公众号留言按篇计。
 - 账号作品已含账号资料。文字稿随作品请求，现成字幕收作品价和字幕加价，音频转写收作品价、适用的媒体费和每开始一分钟的转写费。先看报价，避免另买相同作品。
 - 本页离线生成，只列配置条件。需要 Python 3.9 或更新版本。公开层默认无需账号或 API 密钥。使用 --tier free 限定公开来源。搜索词可能发给第三方索引，请勿输入私密内容。
-- 用 sources 查辅助来源和发送字段。--tier free --platform-only 只走平台 HTTP。客户交付加 --commercial，另核授权。加 --explain 看尝试和来源贡献。AnySearch 仅在允许 --allow-source anysearch 后接收公开检索词。用 --no-index 停用 AnySearch、TinyFish 和 Wikidata。站内接口、公开 RSS 和第三方平台工具仍可能接收关键词。只想在已知来源里匹配时可用 --within，私密资料请用本地层。
+- 用 sources 查辅助来源和发送字段。--tier free --platform-only 只走平台 HTTP。客户交付加 --commercial，另核授权。加 --explain 看尝试和来源贡献。AnySearch 仅在允许 --allow-source anysearch 后接收公开检索词，也可改用 --allow-source keenable（Keenable，不支持 LinkedIn）。用 --no-index 停用 AnySearch、Keenable、TinyFish 和 Wikidata。站内接口、公开 RSS 和第三方平台工具仍可能接收关键词。只想在已知来源里匹配时可用 --within，私密资料请用本地层。
 - 公开搜索或微博、Reddit 合集可加 --plan 离线生成站点检索式。用可靠公开来源填好 input.results 后，将 input 对象交给 --candidates 文件名。导入不会重复检索。用 --read-limit 0 可关闭搜索的可选补读。仅在明确需要故障时的历史链接时启用 --cache-hours 1 到 168。
 - X、Instagram、Facebook、Threads 的内容检索和微博、LinkedIn 的用户检索支持只填 url 的候选。有补读预算且核对成功后才保留。对同样六类检索，若已开启链接历史，可加 --recheck-cache 在检索故障时重新核对原链接。历史记录默认关闭。回读会访问公开来源，不更新历史时间。historical_link 只算线索，rechecked_public_links 只代表本次读到的样本。
 - 备用来源在免费层内使用。加 --free-source 来源名 可单独查一条路径。交叉核对时可能访问多个服务。缺少参数、来源不适用或限流时不会自动换成付费来源。外部服务可能收到公开链接、编号或搜索词。匿名服务有额度限制，源站拒绝、限额或时效检查未通过时会报告失败。不要提交私密或带授权信息的链接。

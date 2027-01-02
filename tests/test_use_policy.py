@@ -63,7 +63,7 @@ class UsePolicyTest(unittest.TestCase):
         roster = source_policy.catalog()["auxiliary_http"]
         hosts = {row["host"] for row in roster}
         self.assertEqual(hosts, http_utils._PUBLIC_SOURCE_HOSTS - {"www.googleapis.com", "socialbatchapi.com"})
-        self.assertEqual(len(hosts), 17)
+        self.assertEqual(len(hosts), 18)
         self.assertNotIn("api.github.com", hosts)
         wire, runner = Mock(), Mock()
         provider = SocialFreeProvider(wire, runner)
